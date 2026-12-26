@@ -18,7 +18,8 @@ let sunLight, hemiLight, rimLight, lobbyPt, loungePt, indoorPt1, indoorPt2, skyM
 let pickable = [], floorGroups = new Map(), hoveredFloor = 0;
 let yaw = 0.06, pitch = 0.08, dist = 58;
 let target = new T.Vector3(0, 11.4, 0), goal = new T.Vector3(0, 11.4, 0), goalDist = 58;
-let walkPos = new T.Vector3(-1.75, 1.52, 0.55), walkYaw = 2.58, walkPitch = -0.05;
+let walkPos = new T.Vector3(-1.75, 1.52, 0.55), walkGoal = new T.Vector3(-1.75, 1.52, 0.55), walkYaw = 2.58, walkPitch = -0.05;
+let walkMarker = null, floorPlaneMesh = null;
 let keysPressed = new Set();
 let drag = false, moved = false, px = 0, py = 0, topView = false, autoTour = false;
 let yawVel = 0, pitchVel = 0;
@@ -1352,11 +1353,33 @@ function floorplan() {
 
 function interior() {
   ceilingFans = [];
+  walkMarker = null;
+  floorPlaneMesh = null;
   const isPH = floor === TOTAL_FLOORS;
   const unitBeds = isPH ? 2 : (unit === 'B' ? 3 : 2);
   const unitHalls = isPH ? 2 : 1;
   const isWalk = interiorView === 'walk';
   buildStyledApartment(root, unitBeds, null, 1.28, isWalk, unitHalls);
+  if (isWalk) {
+    // Invisible floor raycast plane for Google-Maps-style double-click navigation
+    floorPlaneMesh = new T.Mesh(
+      new T.PlaneGeometry(10.6, 8.8),
+      new T.MeshBasicMaterial({ visible: false, side: T.DoubleSide })
+    );
+    floorPlaneMesh.rotation.x = -Math.PI / 2;
+    floorPlaneMesh.position.set(0, 0.03, 0.45);
+    root.add(floorPlaneMesh);
+
+    // Subtle champagne-gold Google Street View hover reticle ring on the floor
+    walkMarker = new T.Mesh(
+      new T.RingGeometry(0.24, 0.34, 28),
+      new T.MeshBasicMaterial({ color: 0xdfb985, transparent: true, opacity: 0.78, side: T.DoubleSide, depthTest: false })
+    );
+    walkMarker.rotation.x = -Math.PI / 2;
+    walkMarker.position.set(0, 0.06, 0);
+    walkMarker.visible = false;
+    root.add(walkMarker);
+  }
   if (!isWalk) {
     label(root, isPH ? 'HALL 1 · LIVING' : 'LIVING HALL', -3.3, 1.65, 1.6, 0.56, 'gold');
     label(root, 'DINING', 2.9, 1.65, 2.7, 0.56, 'gold');
@@ -1449,7 +1472,7 @@ function drawPanel() {
     mode === 'building' ? 'Click any floor or Terrace · drag 360°.' :
     mode === 'terrace' ? 'Rotate 360° around the Rooftop Sky-Deck.' :
     mode === 'floor' ? 'Select a residence to step inside.' :
-    interiorView === 'walk' ? 'Drag to look · WASD to walk inside.' :
+    interiorView === 'walk' ? 'Drag to look · Double-click floor to walk · WASD.' :
     'Rotate cutaway or switch to Walk Inside.';
 
   document.querySelector('#view-label').textContent =
@@ -1574,7 +1597,7 @@ function drawPanel() {
     if (k === 'overview' && interiorView === 'walk') { interiorView = 'cutaway'; change('interior'); return; }
     if (interiorView === 'walk') {
       const sp = walkSpots[k] || walkSpots.full;
-      walkPos.set(...sp.pos); walkYaw = sp.yaw; walkPitch = sp.pitch;
+      walkPos.set(...sp.pos); walkGoal.set(...sp.pos); walkYaw = sp.yaw; walkPitch = sp.pitch;
     } else {
       const r = cutSpots[k] || cutSpots.overview;
       goal.set(...r.view); goalDist = r.distance; yaw = 0.62; pitch = 0.78;
@@ -1640,7 +1663,7 @@ function change(next) {
   } else {
     scene.fog = null; interior();
     if (interiorView === 'walk') {
-      walkPos.set(-1.75, 1.52, 0.55); walkYaw = 2.58; walkPitch = -0.05;
+      walkPos.set(-1.75, 1.52, 0.55); walkGoal.set(-1.75, 1.52, 0.55); walkYaw = 2.58; walkPitch = -0.05;
     } else {
       goal.set(0, 0, 0); goalDist = canvas.clientWidth < 520 ? 24 : 21; yaw = 0.62; pitch = 0.84;
     }
@@ -1655,7 +1678,7 @@ drawPanel();
 
 function canRender() {
   if (document.hidden || !viewerVisible || !renderer || !root) return false;
-  if (autoTour || Math.abs(yawVel) > 0.0002 || Math.abs(pitchVel) > 0.0002 || (mode === 'building' && waterRings.length) || (mode === 'interior' && ceilingFans.length) || keysPressed.size > 0) return true;
+  if (autoTour || walkPos.distanceTo(walkGoal) > 0.01 || Math.abs(yawVel) > 0.0002 || Math.abs(pitchVel) > 0.0002 || (mode === 'building' && waterRings.length) || (mode === 'interior' && ceilingFans.length) || keysPressed.size > 0) return true;
   const key = [yaw.toFixed(4), pitch.toFixed(4), dist.toFixed(3), goalDist.toFixed(3), target.x.toFixed(3), target.y.toFixed(3), target.z.toFixed(3), walkPos.x.toFixed(3), walkPos.z.toFixed(3), walkYaw.toFixed(4), walkPitch.toFixed(4), canvas.clientWidth, canvas.clientHeight, mode, floor, unit, interiorView, interiorStyle, tod.toFixed(2), hoveredFloor].join('/');
   if (!dirty && key === lastRenderKey) return false;
   lastRenderKey = key; dirty = false;
@@ -1725,14 +1748,21 @@ try {
       const spd = 0.085;
       const fx = Math.sin(walkYaw), fz = -Math.cos(walkYaw);
       const rx = Math.cos(walkYaw), rz = Math.sin(walkYaw);
-      if (keysPressed.has('w') || keysPressed.has('arrowup')) { walkPos.x += fx * spd; walkPos.z += fz * spd; }
-      if (keysPressed.has('s') || keysPressed.has('arrowdown')) { walkPos.x -= fx * spd; walkPos.z -= fz * spd; }
-      if (keysPressed.has('d') || keysPressed.has('arrowright')) { walkPos.x += rx * spd; walkPos.z += rz * spd; }
-      if (keysPressed.has('a') || keysPressed.has('arrowleft')) { walkPos.x -= rx * spd; walkPos.z -= rz * spd; }
+      let movedKey = false;
+      if (keysPressed.has('w') || keysPressed.has('arrowup')) { walkPos.x += fx * spd; walkPos.z += fz * spd; movedKey = true; }
+      if (keysPressed.has('s') || keysPressed.has('arrowdown')) { walkPos.x -= fx * spd; walkPos.z -= fz * spd; movedKey = true; }
+      if (keysPressed.has('d') || keysPressed.has('arrowright')) { walkPos.x += rx * spd; walkPos.z += rz * spd; movedKey = true; }
+      if (keysPressed.has('a') || keysPressed.has('arrowleft')) { walkPos.x -= rx * spd; walkPos.z -= rz * spd; movedKey = true; }
       if (keysPressed.has('q')) walkYaw -= 0.04;
       if (keysPressed.has('e')) walkYaw += 0.04;
-      walkPos.x = Math.max(-5.1, Math.min(5.1, walkPos.x));
-      walkPos.z = Math.max(-3.6, Math.min(4.9, walkPos.z));
+      if (movedKey) {
+        walkPos.x = Math.max(-5.1, Math.min(5.1, walkPos.x));
+        walkPos.z = Math.max(-3.6, Math.min(4.9, walkPos.z));
+        walkGoal.copy(walkPos);
+      } else if (walkPos.distanceTo(walkGoal) > 0.01) {
+        // Smooth Google-Street-View-style glide toward double-clicked spot!
+        walkPos.lerp(walkGoal, 0.14);
+      }
       for (const fan of ceilingFans) fan.rotation.y += 0.06;
     } else {
       if (autoTour) {
@@ -1852,6 +1882,7 @@ function stepDpad(dir, amount = 1) {
     if (dir === 'turnR') walkYaw += 0.18 * amount;
     walkPos.x = Math.max(-5.1, Math.min(5.1, walkPos.x));
     walkPos.z = Math.max(-3.6, Math.min(4.9, walkPos.z));
+    walkGoal.copy(walkPos);
   } else {
     if (dir === 'left' || dir === 'turnL') yaw += 0.18 * amount;
     if (dir === 'right' || dir === 'turnR') yaw -= 0.18 * amount;
@@ -1919,6 +1950,25 @@ canvas.addEventListener('pointermove', e => {
       }
       px = e.clientX; py = e.clientY;
     }
+  } else if (mode === 'interior' && interiorView === 'walk' && floorPlaneMesh && walkMarker) {
+    const r = canvas.getBoundingClientRect();
+    pointer.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(pointer, camera);
+    const hits = ray.intersectObject(floorPlaneMesh, false);
+    if (hits.length) {
+      const p = hits[0].point;
+      walkMarker.position.set(
+        Math.max(-4.9, Math.min(4.9, p.x)),
+        0.06,
+        Math.max(-3.5, Math.min(4.8, p.z))
+      );
+      walkMarker.visible = true;
+      canvas.style.cursor = 'pointer';
+    } else {
+      walkMarker.visible = false;
+      canvas.style.cursor = 'grab';
+    }
+    dirty = true;
   } else if (mode !== 'interior') {
     const r = canvas.getBoundingClientRect();
     pointer.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
@@ -1947,6 +1997,45 @@ canvas.addEventListener('pointerup', e => {
     else if (t?.unit) { unit = t.unit; interiorView = 'walk'; change('interior'); }
   }
 });
+// Google Maps / Street View-style double-click-to-walk inside the flat!
+canvas.addEventListener('dblclick', e => {
+  if (!renderer || mode !== 'interior' || interiorView !== 'walk') return;
+  const r = canvas.getBoundingClientRect();
+  const ndcX = (e.clientX - r.left) / r.width * 2 - 1;
+  const ndcY = -(e.clientY - r.top) / r.height * 2 + 1;
+  pointer.set(ndcX, ndcY);
+  ray.setFromCamera(pointer, camera);
+
+  // If double-clicked directly on the floor plane, glide smoothly to that exact spot!
+  if (floorPlaneMesh) {
+    const hits = ray.intersectObject(floorPlaneMesh, false);
+    if (hits.length) {
+      const p = hits[0].point;
+      walkGoal.set(
+        Math.max(-5.0, Math.min(5.0, p.x)),
+        1.52,
+        Math.max(-3.5, Math.min(4.8, p.z))
+      );
+      dirty = true;
+      return;
+    }
+  }
+  // Fallback: directional step based on screen quadrant (forward/back/left/right)
+  const fx = Math.sin(walkYaw), fz = -Math.cos(walkYaw);
+  const rx = Math.cos(walkYaw), rz = Math.sin(walkYaw);
+  const step = e.shiftKey ? -1.45 : 1.45;
+  if (Math.abs(ndcX) > 0.45) {
+    const side = ndcX > 0 ? 1 : -1;
+    walkGoal.x = Math.max(-5.0, Math.min(5.0, walkPos.x + rx * side * 1.35));
+    walkGoal.z = Math.max(-3.5, Math.min(4.8, walkPos.z + rz * side * 1.35));
+  } else {
+    walkGoal.x = Math.max(-5.0, Math.min(5.0, walkPos.x + fx * step));
+    walkGoal.z = Math.max(-3.5, Math.min(4.8, walkPos.z + fz * step));
+  }
+  dirty = true;
+});
+
+canvas.addEventListener('pointerleave', () => { if (walkMarker) { walkMarker.visible = false; dirty = true; } });
 canvas.addEventListener('pointercancel', () => { drag = false; moved = false; });
 canvas.addEventListener('lostpointercapture', () => { drag = false; });
 canvas.addEventListener('wheel', e => {
