@@ -119,10 +119,12 @@ h1 em,h2 em{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-s
 .canvaswrap{contain:layout paint}
 #scene{touch-action:pan-y;cursor:grab}
 #scene:active{cursor:grabbing}
-.dpad{position:absolute;bottom:74px;left:15px;display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(3,30px);gap:3px;z-index:3}
-.dpad button{width:30px;height:30px;padding:0;display:grid;place-items:center;font-size:11px;background:#182420d4;color:#f3d5a5;border:1px solid #dfb98566;backdrop-filter:blur(6px);transition:background .15s,color .15s}
-.dpad button:hover,.dpad button:active{background:#dfb985;color:#152c24}
+.dpad{position:absolute;bottom:74px;left:15px;display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px);gap:4px;z-index:3}
+.dpad button{width:34px;height:34px;padding:0;display:grid;place-items:center;font-size:12px;background:#182420dc;color:#f3d5a5;border:1px solid #dfb98577;backdrop-filter:blur(6px);transition:background .15s,color .15s;user-select:none;touch-action:none}
+.dpad button:hover,.dpad button:active,.dpad button.held{background:#dfb985;color:#152c24}
+.dpad [data-dir="turnL"]{grid-column:1;grid-row:1;font-size:14px}
 .dpad [data-dir="up"]{grid-column:2;grid-row:1}
+.dpad [data-dir="turnR"]{grid-column:3;grid-row:1;font-size:14px}
 .dpad [data-dir="left"]{grid-column:1;grid-row:2}
 .dpad [data-dir="center"]{grid-column:2;grid-row:2;border-radius:50%;font-size:14px}
 .dpad [data-dir="right"]{grid-column:3;grid-row:2}
@@ -142,7 +144,7 @@ h1 em,h2 em{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-s
 .gfx-slider>span{display:flex;justify-content:space-between;font-size:11px;color:#dfd4c2}
 .gfx-slider input[type=range]{width:100%;accent-color:#dfb985;cursor:pointer;margin:0}
 #autotour.active{background:#dfb985;color:#152c24}
-@media(max-width:760px){.dpad{display:none}.gfx-dock{top:56px;right:12px}.gfx-panel{width:210px}}
+@media(max-width:760px){.dpad{bottom:118px;left:12px;grid-template-columns:repeat(3,32px);grid-template-rows:repeat(3,32px)}.dpad button{width:32px;height:32px}.gfx-dock{top:56px;right:12px}.gfx-panel{width:210px}}
 .tod-bar{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#182420d8;color:#f6efe2;border:1px solid #dfb98566;backdrop-filter:blur(8px);padding:7px 14px;z-index:3;font-size:12px;white-space:nowrap}
 .tod-bar input[type=range]{width:118px;accent-color:#dfb985;cursor:pointer;margin:0}
 .tod-icon{font-size:14px;line-height:1}

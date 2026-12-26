@@ -1729,6 +1729,8 @@ try {
       if (keysPressed.has('s') || keysPressed.has('arrowdown')) { walkPos.x -= fx * spd; walkPos.z -= fz * spd; }
       if (keysPressed.has('d') || keysPressed.has('arrowright')) { walkPos.x += rx * spd; walkPos.z += rz * spd; }
       if (keysPressed.has('a') || keysPressed.has('arrowleft')) { walkPos.x -= rx * spd; walkPos.z -= rz * spd; }
+      if (keysPressed.has('q')) walkYaw -= 0.04;
+      if (keysPressed.has('e')) walkYaw += 0.04;
       walkPos.x = Math.max(-5.1, Math.min(5.1, walkPos.x));
       walkPos.z = Math.max(-3.6, Math.min(4.9, walkPos.z));
       for (const fan of ceilingFans) fan.rotation.y += 0.06;
@@ -1834,31 +1836,52 @@ if (autoTourBtn) {
     dirty = true;
   };
 }
-// On-screen directional controller (D-pad)
+// On-screen directional controller (D-pad): TRUE 4-way walk inside flat + turn buttons + hold-to-move!
+function stepDpad(dir, amount = 1) {
+  dirty = true;
+  if (dir === 'center') { change(mode); return; }
+  if (mode === 'interior' && interiorView === 'walk') {
+    const spd = 0.42 * amount;
+    const fx = Math.sin(walkYaw), fz = -Math.cos(walkYaw);
+    const rx = Math.cos(walkYaw), rz = Math.sin(walkYaw);
+    if (dir === 'up') { walkPos.x += fx * spd; walkPos.z += fz * spd; }
+    if (dir === 'down') { walkPos.x -= fx * spd; walkPos.z -= fz * spd; }
+    if (dir === 'left') { walkPos.x -= rx * spd; walkPos.z -= rz * spd; }
+    if (dir === 'right') { walkPos.x += rx * spd; walkPos.z += rz * spd; }
+    if (dir === 'turnL') walkYaw -= 0.18 * amount;
+    if (dir === 'turnR') walkYaw += 0.18 * amount;
+    walkPos.x = Math.max(-5.1, Math.min(5.1, walkPos.x));
+    walkPos.z = Math.max(-3.6, Math.min(4.9, walkPos.z));
+  } else {
+    if (dir === 'left' || dir === 'turnL') yaw += 0.18 * amount;
+    if (dir === 'right' || dir === 'turnR') yaw -= 0.18 * amount;
+    if (dir === 'up') pitch = Math.min(1.48, pitch + 0.10 * amount);
+    if (dir === 'down') pitch = Math.max(0.04, pitch - 0.10 * amount);
+  }
+  syncCameraNow();
+  if (renderer && camera) renderer.render(scene, camera);
+}
+
+let holdTimer = null;
 document.querySelectorAll('.dpad [data-dir]').forEach(btn => {
-  btn.onclick = () => {
-    const dir = btn.dataset.dir;
-    dirty = true;
-    if (dir === 'center') { change(mode); return; }
-    if (mode === 'interior' && interiorView === 'walk') {
-      const spd = 0.55;
-      const fx = Math.sin(walkYaw), fz = -Math.cos(walkYaw);
-      const rx = Math.cos(walkYaw), rz = Math.sin(walkYaw);
-      if (dir === 'up') { walkPos.x += fx * spd; walkPos.z += fz * spd; }
-      if (dir === 'down') { walkPos.x -= fx * spd; walkPos.z -= fz * spd; }
-      if (dir === 'left') walkYaw -= 0.25;
-      if (dir === 'right') walkYaw += 0.25;
-      walkPos.x = Math.max(-5.1, Math.min(5.1, walkPos.x));
-      walkPos.z = Math.max(-3.6, Math.min(4.9, walkPos.z));
-    } else {
-      if (dir === 'left') yaw += 0.22;
-      if (dir === 'right') yaw -= 0.22;
-      if (dir === 'up') pitch = Math.min(1.48, pitch + 0.12);
-      if (dir === 'down') pitch = Math.max(0.04, pitch - 0.12);
-    }
-    syncCameraNow();
-    if (renderer && camera) renderer.render(scene, camera);
+  const dir = btn.dataset.dir;
+  const stopHold = () => {
+    btn.classList.remove('held');
+    if (holdTimer) { clearInterval(holdTimer); holdTimer = null; }
   };
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    stopHold();
+    btn.classList.add('held');
+    stepDpad(dir, 1);
+    if (dir !== 'center') {
+      holdTimer = setInterval(() => stepDpad(dir, 0.35), 50);
+    }
+  });
+  btn.addEventListener('pointerup', stopHold);
+  btn.addEventListener('pointerleave', stopHold);
+  btn.addEventListener('pointercancel', stopHold);
+  btn.addEventListener('click', e => e.preventDefault());
 });
 
 function zoom(mult) { dirty = true; goalDist = Math.max(mode === 'interior' ? 8 : 16, Math.min(82, goalDist * mult)); }
@@ -1932,7 +1955,7 @@ canvas.addEventListener('wheel', e => {
 }, { passive: false });
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
-  if (mode === 'interior' && interiorView === 'walk' && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+  if (mode === 'interior' && interiorView === 'walk' && ['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
     keysPressed.add(k);
     if (k.startsWith('arrow')) e.preventDefault();
   }
