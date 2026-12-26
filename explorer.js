@@ -21,8 +21,9 @@ let target = new T.Vector3(0, 11.4, 0), goal = new T.Vector3(0, 11.4, 0), goalDi
 let walkPos = new T.Vector3(-1.75, 1.52, 0.55), walkYaw = 2.58, walkPitch = -0.05;
 let keysPressed = new Set();
 let drag = false, moved = false, px = 0, py = 0, topView = false, autoTour = false;
+let yawVel = 0, pitchVel = 0;
 let waterRings = [], ceilingFans = [];
-const gfxOpts = { alphaTrees: true, stoneTex: true, normalMaps: true, fogScale: 1.0, exposure: 1.18 };
+const gfxOpts = { alphaTrees: true, stoneTex: true, normalMaps: true, fogScale: 1.0, exposure: 1.24 };
 
 const ray = new T.Raycaster();
 const pointer = new T.Vector2();
@@ -482,11 +483,15 @@ const bronzeDarkMat = new T.MeshStandardMaterial({ color: 0x312418, roughness: 0
 const soffitGlowMat = new T.MeshStandardMaterial({
   color: 0x9b7042, roughness: 0.55, metalness: 0.15, emissive: 0xffa84a, emissiveIntensity: 0.75
 });
-const glass = new T.MeshStandardMaterial({
-  color: 0x4f6d7d, roughness: 0.06, metalness: 0.55, transparent: true, opacity: 0.42, depthWrite: false
+const glass = new T.MeshPhysicalMaterial({
+  color: 0x3b6378, roughness: 0.04, metalness: 0.65,
+  clearcoat: 1.0, clearcoatRoughness: 0.03, reflectivity: 1.0,
+  transparent: true, opacity: 0.48, depthWrite: false, envMapIntensity: 1.85
 });
-const railGlass = new T.MeshStandardMaterial({
-  color: 0x8fb0bd, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.30, depthWrite: false
+const railGlass = new T.MeshPhysicalMaterial({
+  color: 0x9ac6d4, roughness: 0.04, metalness: 0.35,
+  clearcoat: 1.0, clearcoatRoughness: 0.04, reflectivity: 1.0,
+  transparent: true, opacity: 0.34, depthWrite: false, envMapIntensity: 1.5
 });
 const warmCoreMats = [
   new T.MeshStandardMaterial({ map: makeInteriorWindowTex(0.95), emissive: 0xff9e38, emissiveIntensity: 0.88, roughness: 0.20, metalness: 0.35 }),
@@ -767,23 +772,54 @@ function addSkyAndHorizon() {
   lawn.rotation.x = -Math.PI / 2; lawn.position.y = -0.05; lawn.receiveShadow = true;
   root.add(lawn);
 
-  const skylineMat = mat(0x6d696a, 0.95, 0.08, { emissive: 0x2c2829, emissiveIntensity: 0.08 });
-  for (const [x, h, w, d, z] of [[-58, 13, 3.2, 2.8, -82], [-52, 19, 3.0, 2.6, -80], [-45, 11, 3.5, 2.8, -86], [-39, 24, 2.6, 2.6, -82], [-33, 14, 3.4, 2.5, -84], [-27, 9, 3.2, 2.6, -78], [-64, 9, 3.8, 2.8, -80], [-21, 13, 2.8, 2.4, -84]]) {
+  // Full 360° distant atmospheric skyline clusters & landmark spire
+  const skylineMat = mat(0x6d696a, 0.88, 0.22, { emissive: 0x2c2829, emissiveIntensity: 0.10 });
+  const ringClusters = [
+    [-58, 13, 3.2, 2.8, -82], [-52, 19, 3.0, 2.6, -80], [-45, 11, 3.5, 2.8, -86],
+    [-39, 24, 2.6, 2.6, -82], [-33, 14, 3.4, 2.5, -84], [-27, 9, 3.2, 2.6, -78],
+    [22, 11, 3.2, 2.8, -82], [28, 16, 2.8, 2.6, -80], [34, 12, 3.4, 2.8, -78],
+    [40, 20, 3.0, 2.8, -84], [47, 15, 3.2, 2.6, -81], [54, 17, 3.5, 2.8, -82],
+    // Side & rear-facing 360° skyline depth
+    [-76, 15, 3.2, 3.0, -28], [-82, 20, 3.0, 3.0, 8], [-74, 12, 3.6, 3.0, 44],
+    [76, 16, 3.2, 3.0, -24], [82, 22, 3.0, 3.0, 14], [74, 13, 3.4, 3.0, 48],
+    [-26, 14, 3.2, 2.8, 82], [0, 18, 3.4, 2.8, 86], [28, 15, 3.2, 2.8, 80]
+  ];
+  for (const [x, h, w, d, z] of ringClusters) {
     box(root, w, h, d, x, h / 2, z, skylineMat);
   }
   cylinder(root, 0.45, 2.2, 21, -38, 10.5, -88, skylineMat, 6);
   cylinder(root, 0.22, 0.72, 18, -38, 28, -88, skylineMat, 6);
   cylinder(root, 0.04, 0.24, 12, -38, 42, -88, skylineMat, 6);
-  for (const [x, h, w, d, z] of [[22, 11, 3.2, 2.8, -82], [28, 16, 2.8, 2.6, -80], [34, 12, 3.4, 2.8, -78], [40, 20, 3.0, 2.8, -84], [47, 15, 3.2, 2.6, -81], [54, 17, 3.5, 2.8, -82], [61, 11, 3.6, 2.8, -78]]) {
-    box(root, w, h, d, x, h / 2, z, skylineMat);
-  }
 }
 
-const limestoneMat = new T.MeshStandardMaterial({ color: 0xe6dfd2, normalMap: stoneNormalTex, normalScale: new T.Vector2(0.28, 0.28), roughness: 0.72, metalness: 0.04 });
-const limestoneTrimMat = new T.MeshStandardMaterial({ color: 0xf0ebe1, roughness: 0.65, metalness: 0.03 });
-const charcoalSteelMat = new T.MeshStandardMaterial({ color: 0x262b30, roughness: 0.34, metalness: 0.80 });
-const cedarSoffitMat = new T.MeshStandardMaterial({ map: makeWoodTex('#9e6d42', '#704928'), roughness: 0.50, metalness: 0.06, emissive: 0x7c4618, emissiveIntensity: 0.22 });
-const poolGlowMat = new T.MeshStandardMaterial({ color: 0x2f9eb0, roughness: 0.06, metalness: 0.55, emissive: 0x166b7d, emissiveIntensity: 0.45 });
+const limestoneMat = new T.MeshPhysicalMaterial({
+  color: 0xebe4d8, normalMap: stoneNormalTex, normalScale: new T.Vector2(0.24, 0.24),
+  roughness: 0.42, metalness: 0.08, clearcoat: 0.38, clearcoatRoughness: 0.22, envMapIntensity: 1.25
+});
+const limestoneTrimMat = new T.MeshPhysicalMaterial({
+  color: 0xf4efe6, roughness: 0.24, metalness: 0.14,
+  clearcoat: 0.65, clearcoatRoughness: 0.14, envMapIntensity: 1.4
+});
+const charcoalSteelMat = new T.MeshPhysicalMaterial({
+  color: 0x20262d, roughness: 0.22, metalness: 0.88,
+  clearcoat: 0.85, clearcoatRoughness: 0.10, envMapIntensity: 1.75
+});
+const brushedChampagneMat = new T.MeshPhysicalMaterial({
+  color: 0xd4b07e, roughness: 0.18, metalness: 0.92,
+  clearcoat: 0.8, clearcoatRoughness: 0.08, envMapIntensity: 1.85
+});
+const cedarSoffitMat = new T.MeshPhysicalMaterial({
+  map: makeWoodTex('#a87243', '#6e4524'), roughness: 0.34, metalness: 0.08,
+  clearcoat: 0.45, clearcoatRoughness: 0.22, emissive: 0x7c4618, emissiveIntensity: 0.24
+});
+const poolGlowMat = new T.MeshPhysicalMaterial({
+  color: 0x25a6ba, roughness: 0.03, metalness: 0.65,
+  clearcoat: 1.0, clearcoatRoughness: 0.02, reflectivity: 1.0,
+  emissive: 0x136e82, emissiveIntensity: 0.42, envMapIntensity: 2.0
+});
+const edgeLedMat = new T.MeshStandardMaterial({
+  color: 0xffe4b5, emissive: 0xffb862, emissiveIntensity: 0.95, roughness: 0.2
+});
 
 function buildPoolPodium() {
   // Wide stepped travertine stone masonry podium
@@ -803,16 +839,31 @@ function buildPoolPodium() {
   box(root, 10.6, 0.08, 2.9, 0, 3.60, 4.88, cedarSoffitMat);
   box(root, 10.0, 0.06, 0.25, 0, 3.55, 6.20, soffitGlowMat);
 
-  // Left & right podium architectural wing planters & illuminated glass galleries
+  // Left & right podium architectural wing planters & illuminated glass galleries (finished 360°)
   for (const sx of [-11.8, 11.8]) {
     box(root, 6.2, 2.35, 7.6, sx, 1.82, -0.2, gfxOpts.stoneTex ? stonePlazaMat : limestoneMat);
+    // Front & rear illuminated gallery glazing
     box(root, 4.8, 1.55, 0.14, sx, 1.65, 3.62, retailGlowMat);
+    box(root, 4.8, 1.55, 0.14, sx, 1.65, -4.02, retailGlowMat);
+    // Side window ribbon
+    box(root, 0.14, 1.55, 5.4, sx + (sx > 0 ? 3.12 : -3.12), 1.65, -0.2, retailGlowMat);
     box(root, 6.6, 0.22, 8.0, sx, 3.08, -0.2, limestoneTrimMat);
+    box(root, 6.68, 0.05, 8.08, sx, 3.20, -0.2, brushedChampagneMat);
     // Rooftop podium greenery
     tree(root, sx - 1.4, 3.2, 1.6, 0.85, sx > 0 ? 1 : 0);
     tree(root, sx + 1.5, 3.2, -0.8, 0.78, sx > 0 ? 0 : 1);
     shrub(root, sx, 3.2, 2.9, 0.95);
+    shrub(root, sx, 3.2, -2.8, 0.92);
   }
+  // Rear lobby glazing so 360° back view gleams just like the front!
+  box(root, 14.2, 2.85, 0.22, 0, 2.15, -4.42, lobbyGlowMat);
+  box(root, 14.4, 2.95, 0.14, 0, 2.15, -4.54, glass);
+  for (let mx = -6.6; mx <= 6.6; mx += 1.65) {
+    box(root, 0.11, 3.05, 0.28, mx, 2.15, -4.60, charcoalSteelMat);
+  }
+  // Rear arrival canopy
+  box(root, 10.6, 0.24, 2.4, 0, 3.74, -5.65, limestoneTrimMat);
+  box(root, 10.0, 0.06, 2.0, 0, 3.58, -5.60, cedarSoffitMat);
 
   // Signature reflective infinity lap pool right across the front court!
   box(root, 19.6, 0.36, 4.2, 0, 0.22, 10.2, gfxOpts.stoneTex ? stonePlazaMat : 0x3b3833);
@@ -873,46 +924,70 @@ function ground() {
 }
 
 function buildCantileverFloor(parent, cx, y, h, w, d, tag, warmSeed, hasTerraceRight = false, hasTerraceLeft = false) {
-  // Crisp honed limestone structural floor slab
+  // Crisp honed limestone structural floor slab + brushed champagne metallic fascia trim
   box(parent, w, 0.24, d, cx, y, 0, gfxOpts.stoneTex ? limestoneMat : limestoneTrimMat, tag);
+  box(parent, w + 0.06, 0.05, d + 0.06, cx, y + 0.11, 0, brushedChampagneMat, tag);
+  // Subtle glowing warm slab-edge LED highlight line for night & golden-hour polish
+  box(parent, w - 0.14, 0.035, d - 0.14, cx, y - 0.13, 0, edgeLedMat, tag);
   // Warm cedar-wood glowing soffit lining the underside overhang
-  box(parent, w - 0.18, 0.06, d - 0.18, cx, y - 0.15, 0, cedarSoffitMat, tag);
+  box(parent, w - 0.20, 0.06, d - 0.20, cx, y - 0.16, 0, cedarSoffitMat, tag);
   // Recessed interior warm/reflective core
   const innerMat = warmCoreMats[warmSeed % warmCoreMats.length];
-  box(parent, w - 1.3, h - 0.22, d - 1.35, cx, y + h / 2, -0.08, innerMat, tag);
-  // Outer low-iron architectural glass curtain wall
-  box(parent, w - 1.15, h - 0.22, d - 1.2, cx, y + h / 2, -0.08, glass, tag);
+  box(parent, w - 1.3, h - 0.22, d - 1.35, cx, y + h / 2, 0, innerMat, tag);
+  // Outer mirror-clearcoat low-iron architectural glass curtain wall
+  box(parent, w - 1.15, h - 0.22, d - 1.2, cx, y + h / 2, 0, glass, tag);
 
-  // Dark charcoal steel perimeter fins / mullions for ultra-crisp contemporary rhythm
-  const finCount = Math.max(4, Math.floor((w - 1.2) / 1.9));
-  for (let i = 0; i <= finCount; i++) {
-    const fx = cx - (w - 1.4) / 2 + (i / finCount) * (w - 1.4);
+  // Dark charcoal steel perimeter fins / mullions on ALL 4 SIDES for 360° precision
+  const finCountX = Math.max(4, Math.floor((w - 1.2) / 1.85));
+  for (let i = 0; i <= finCountX; i++) {
+    const fx = cx - (w - 1.4) / 2 + (i / finCountX) * (w - 1.4);
     box(parent, 0.095, h - 0.12, 0.18, fx, y + h / 2, d / 2 - 0.56, charcoalSteelMat, tag);
     box(parent, 0.095, h - 0.12, 0.18, fx, y + h / 2, -d / 2 + 0.56, charcoalSteelMat, tag);
   }
-  // Bold corner structural charcoal columns
-  for (const ax of [-w / 2 + 0.36, w / 2 - 0.36]) {
-    for (const az of [-d / 2 + 0.36, d / 2 - 0.36]) {
+  const finCountZ = 3;
+  for (let i = 0; i <= finCountZ; i++) {
+    const fz = -(d - 1.6) / 2 + (i / finCountZ) * (d - 1.6);
+    box(parent, 0.18, h - 0.12, 0.095, cx - w / 2 + 0.56, y + h / 2, fz, charcoalSteelMat, tag);
+    box(parent, 0.18, h - 0.12, 0.095, cx + w / 2 - 0.56, y + h / 2, fz, charcoalSteelMat, tag);
+  }
+  // Bold glossy corner structural charcoal columns
+  for (const ax of [-w / 2 + 0.34, w / 2 - 0.34]) {
+    for (const az of [-d / 2 + 0.34, d / 2 - 0.34]) {
       box(parent, 0.24, h, 0.24, cx + ax, y + h / 2, az, charcoalSteelMat, tag);
     }
   }
 
-  // Frameless glass terrace balustrades + dark slim cap rail
-  box(parent, w - 0.08, 0.62, 0.055, cx, y + 0.43, d / 2 - 0.04, railGlass, tag);
-  box(parent, w - 0.04, 0.05, 0.08, cx, y + 0.76, d / 2 - 0.04, charcoalSteelMat, tag);
+  // Wrap-around frameless glossy glass terrace balustrades + brushed champagne handrail on ALL 4 SIDES!
+  const rh = 0.62, ry = y + 0.43, capY = y + 0.76;
+  // Front & Rear rails
+  box(parent, w - 0.06, rh, 0.055, cx, ry, d / 2 - 0.04, railGlass, tag);
+  box(parent, w - 0.06, rh, 0.055, cx, ry, -d / 2 + 0.04, railGlass, tag);
+  box(parent, w - 0.02, 0.05, 0.085, cx, capY, d / 2 - 0.04, brushedChampagneMat, tag);
+  box(parent, w - 0.02, 0.05, 0.085, cx, capY, -d / 2 + 0.04, brushedChampagneMat, tag);
+  // Left & Right rails
+  box(parent, 0.055, rh, d - 0.06, cx - w / 2 + 0.04, ry, 0, railGlass, tag);
+  box(parent, 0.055, rh, d - 0.06, cx + w / 2 - 0.04, ry, 0, railGlass, tag);
+  box(parent, 0.085, 0.05, d - 0.02, cx - w / 2 + 0.04, capY, 0, brushedChampagneMat, tag);
+  box(parent, 0.085, 0.05, d - 0.02, cx + w / 2 - 0.04, capY, 0, brushedChampagneMat, tag);
 
-  // Signature shifted sky-terrace gardens on cantilever step-backs!
+  // Signature shifted sky-terrace gardens on cantilever step-backs (wrap-around rails!)
   if (hasTerraceRight) {
     box(parent, 3.6, 0.22, d - 0.3, cx + w / 2 + 1.8, y + 0.02, 0, cedarSoffitMat, tag);
     tree(parent, cx + w / 2 + 1.9, y + 0.14, 1.4, 0.88, 1);
     shrub(parent, cx + w / 2 + 1.6, y + 0.14, 2.8, 1.05);
-    box(parent, 3.6, 0.62, 0.05, cx + w / 2 + 1.8, y + 0.43, d / 2 - 0.15, railGlass, tag);
+    shrub(parent, cx + w / 2 + 1.6, y + 0.14, -2.2, 0.95);
+    box(parent, 3.6, rh, 0.05, cx + w / 2 + 1.8, ry, d / 2 - 0.15, railGlass, tag);
+    box(parent, 3.6, rh, 0.05, cx + w / 2 + 1.8, ry, -d / 2 + 0.15, railGlass, tag);
+    box(parent, 0.05, rh, d - 0.3, cx + w / 2 + 3.58, ry, 0, railGlass, tag);
   }
   if (hasTerraceLeft) {
     box(parent, 3.6, 0.22, d - 0.3, cx - w / 2 - 1.8, y + 0.02, 0, cedarSoffitMat, tag);
     tree(parent, cx - w / 2 - 1.9, y + 0.14, 1.5, 0.90, 0);
     shrub(parent, cx - w / 2 - 1.5, y + 0.14, 2.8, 1.05);
-    box(parent, 3.6, 0.62, 0.05, cx - w / 2 - 1.8, y + 0.43, d / 2 - 0.15, railGlass, tag);
+    shrub(parent, cx - w / 2 - 1.5, y + 0.14, -2.2, 0.95);
+    box(parent, 3.6, rh, 0.05, cx - w / 2 - 1.8, ry, d / 2 - 0.15, railGlass, tag);
+    box(parent, 3.6, rh, 0.05, cx - w / 2 - 1.8, ry, -d / 2 + 0.15, railGlass, tag);
+    box(parent, 0.05, rh, d - 0.3, cx - w / 2 - 3.58, ry, 0, railGlass, tag);
   }
 }
 
@@ -924,11 +999,13 @@ function tower() {
   const baseY = 4.02;
   const floorH = 1.72;
 
-  // Signature full-height vertical illuminated glass atrium lantern (offset right-center)
+  // Signature full-height vertical illuminated glass atrium lantern (visible front & back!)
   const atrH = TOTAL_FLOORS * floorH + 0.85;
-  box(root, 2.1, atrH, 7.2, 0.85, baseY + atrH / 2 - 0.1, -0.35, charcoalSteelMat);
-  box(root, 1.65, atrH - 0.2, 0.20, 0.85, baseY + atrH / 2 - 0.1, 3.25, skyLoungeGlowMat);
-  box(root, 1.8, atrH - 0.2, 0.14, 0.85, baseY + atrH / 2 - 0.1, 3.38, glass);
+  box(root, 2.1, atrH, 7.2, 0.85, baseY + atrH / 2 - 0.1, 0, charcoalSteelMat);
+  box(root, 1.65, atrH - 0.2, 0.20, 0.85, baseY + atrH / 2 - 0.1, 3.60, skyLoungeGlowMat);
+  box(root, 1.8, atrH - 0.2, 0.14, 0.85, baseY + atrH / 2 - 0.1, 3.74, glass);
+  box(root, 1.65, atrH - 0.2, 0.20, 0.85, baseY + atrH / 2 - 0.1, -3.60, skyLoungeGlowMat);
+  box(root, 1.8, atrH - 0.2, 0.14, 0.85, baseY + atrH / 2 - 0.1, -3.74, glass);
 
   // 3 Bold Shifting Cantilevered Volumes across 12 interactive floors!
   for (let f = 1; f <= TOTAL_FLOORS; f++) {
@@ -1392,7 +1469,7 @@ function change(next) {
 
   if (mode === 'building') {
     tower();
-    goal.set(0, 11.4, 0); goalDist = canvas.clientWidth < 520 ? 66 : 58; yaw = 0.06; pitch = 0.08;
+    goal.set(0, 11.4, 0); goalDist = canvas.clientWidth < 520 ? 64 : 56; yaw = 0.42; pitch = 0.14;
   } else if (mode === 'floor') {
     scene.fog = null; floorplan();
     goal.set(0, 0, 0); goalDist = canvas.clientWidth < 520 ? 45 : 35; yaw = 0.12; pitch = 1.05;
@@ -1414,7 +1491,7 @@ drawPanel();
 
 function canRender() {
   if (document.hidden || !viewerVisible || !renderer || !root) return false;
-  if (autoTour || (mode === 'building' && waterRings.length) || (mode === 'interior' && ceilingFans.length) || keysPressed.size > 0) return true;
+  if (autoTour || Math.abs(yawVel) > 0.0002 || Math.abs(pitchVel) > 0.0002 || (mode === 'building' && waterRings.length) || (mode === 'interior' && ceilingFans.length) || keysPressed.size > 0) return true;
   const key = [yaw.toFixed(4), pitch.toFixed(4), dist.toFixed(3), goalDist.toFixed(3), target.x.toFixed(3), target.y.toFixed(3), target.z.toFixed(3), walkPos.x.toFixed(3), walkPos.z.toFixed(3), walkYaw.toFixed(4), walkPitch.toFixed(4), canvas.clientWidth, canvas.clientHeight, mode, floor, unit, interiorView, interiorStyle, tod.toFixed(2), hoveredFloor].join('/');
   if (!dirty && key === lastRenderKey) return false;
   lastRenderKey = key; dirty = false;
@@ -1422,12 +1499,12 @@ function canRender() {
 }
 
 try {
-  renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2.0));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMappingExposure = 1.24;
   renderer.outputColorSpace = T.SRGBColorSpace;
 
   scene = new T.Scene();
@@ -1492,7 +1569,14 @@ try {
       walkPos.z = Math.max(-3.6, Math.min(4.9, walkPos.z));
       for (const fan of ceilingFans) fan.rotation.y += 0.06;
     } else {
-      if (autoTour) yaw += 0.0032;
+      if (autoTour) {
+        yaw += 0.0042;
+      } else if (!drag) {
+        yaw += yawVel;
+        pitch = Math.min(1.48, Math.max(0.04, pitch + pitchVel));
+        yawVel *= 0.92;
+        pitchVel *= 0.88;
+      }
       target.lerp(goal, 0.09);
       dist += (goalDist - dist) * 0.09;
       if (target.distanceTo(goal) < 0.005) target.copy(goal);
@@ -1639,8 +1723,12 @@ canvas.addEventListener('pointermove', e => {
         walkYaw += dx * 0.0055;
         walkPitch = Math.max(-0.55, Math.min(0.55, walkPitch - dy * 0.0045));
       } else {
-        yaw -= dx * 0.0065;
-        pitch = Math.min(1.48, Math.max(0.04, pitch + dy * 0.0065));
+        const dyaw = -dx * 0.0072;
+        const dpitch = dy * 0.0062;
+        yaw += dyaw;
+        pitch = Math.min(1.48, Math.max(0.04, pitch + dpitch));
+        yawVel = dyaw * 0.85;
+        pitchVel = dpitch * 0.65;
       }
       px = e.clientX; py = e.clientY;
     }
