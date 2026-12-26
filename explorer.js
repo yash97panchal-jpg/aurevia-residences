@@ -8,8 +8,8 @@ const TOTAL_FLOORS = 12;
 let floor = 0, unit = '', mode = 'building';
 let renderer, scene, root, camera, envRT = null;
 let pickable = [], floorGroups = new Map(), hoveredFloor = 0;
-let yaw = 0.08, pitch = 0.14, dist = 42;
-let target = new T.Vector3(0, 12.2, 0), goal = new T.Vector3(0, 12.2, 0), goalDist = 42;
+let yaw = 0.05, pitch = 0.08, dist = 58;
+let target = new T.Vector3(0, 11.4, 0), goal = new T.Vector3(0, 11.4, 0), goalDist = 58;
 let drag = false, moved = false, px = 0, py = 0, topView = false;
 let waterRings = [];
 
@@ -166,22 +166,22 @@ function makeLawnTex() {
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 512;
   const c = cv.getContext('2d');
-  c.fillStyle = '#4c6737';
+  const bg = c.createLinearGradient(0, 0, 512, 512);
+  bg.addColorStop(0, '#364d27');
+  bg.addColorStop(0.5, '#425d2f');
+  bg.addColorStop(1, '#314622');
+  c.fillStyle = bg;
   c.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 16; i++) {
-    c.fillStyle = i % 2 === 0 ? '#57733e' : '#445e30';
-    c.fillRect(0, i * 32, 512, 32);
-  }
-  for (let i = 0; i < 380; i++) {
-    c.fillStyle = `rgba(${70 + (i * 19 % 40)},${96 + (i * 13 % 45)},${42 + (i * 7 % 20)},0.18)`;
+  for (let i = 0; i < 600; i++) {
+    c.fillStyle = `rgba(${46 + (i * 19 % 34)},${68 + (i * 13 % 38)},${28 + (i * 7 % 18)},0.18)`;
     c.beginPath();
-    c.arc((i * 73) % 512, (i * 137) % 512, 4 + (i % 10), 0, Math.PI * 2);
+    c.arc((i * 73) % 512, (i * 137) % 512, 10 + (i % 18), 0, Math.PI * 2);
     c.fill();
   }
   const tex = new T.CanvasTexture(cv);
   tex.colorSpace = T.SRGBColorSpace;
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
-  tex.repeat.set(8, 8);
+  tex.repeat.set(6, 6);
   return tex;
 }
 
@@ -190,31 +190,25 @@ function makeGoldenSkyTex() {
   cv.width = 1024; cv.height = 512;
   const c = cv.getContext('2d');
   const g = c.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0.00, '#41658e');
-  g.addColorStop(0.24, '#6d91b3');
-  g.addColorStop(0.39, '#c6bfb0');
-  g.addColorStop(0.47, '#f2cfa0');
-  g.addColorStop(0.52, '#f5b876');
-  g.addColorStop(0.56, '#b08b63');
-  g.addColorStop(0.62, '#4a5a3c');
-  g.addColorStop(1.00, '#2a3324');
+  g.addColorStop(0.00, '#2e5178');
+  g.addColorStop(0.24, '#5c82aa');
+  g.addColorStop(0.39, '#b8b0a3');
+  g.addColorStop(0.47, '#ebc08c');
+  g.addColorStop(0.52, '#eb9f5a');
+  g.addColorStop(0.56, '#8d6c49');
+  g.addColorStop(0.62, '#3c492f');
+  g.addColorStop(1.00, '#212a1c');
   c.fillStyle = g;
   c.fillRect(0, 0, 1024, 512);
 
   // Soft solar glow on the left horizon (matching reference lighting)
-  const sunGrad = c.createRadialGradient(240, 245, 8, 240, 245, 210);
-  sunGrad.addColorStop(0, 'rgba(255,244,210,0.92)');
-  sunGrad.addColorStop(0.25, 'rgba(255,204,132,0.55)');
-  sunGrad.addColorStop(0.6, 'rgba(244,166,94,0.18)');
-  sunGrad.addColorStop(1, 'rgba(244,166,94,0)');
+  const sunGrad = c.createRadialGradient(240, 246, 10, 240, 246, 220);
+  sunGrad.addColorStop(0, 'rgba(255,244,210,0.95)');
+  sunGrad.addColorStop(0.25, 'rgba(255,196,120,0.58)');
+  sunGrad.addColorStop(0.6, 'rgba(240,152,78,0.20)');
+  sunGrad.addColorStop(1, 'rgba(240,152,78,0)');
   c.fillStyle = sunGrad;
   c.fillRect(0, 0, 1024, 512);
-
-  // Soft hazy horizon streaks
-  for (let i = 0; i < 12; i++) {
-    c.fillStyle = 'rgba(255,226,184,0.08)';
-    c.fillRect((i * 110) % 1024, 215 + (i % 4) * 9, 190 + (i % 3) * 70, 5);
-  }
 
   const tex = new T.CanvasTexture(cv);
   tex.colorSpace = T.SRGBColorSpace;
@@ -228,41 +222,41 @@ const flutedBumpTex = makeFlutedBumpTex();
 const flutedBronzeMat = new T.MeshStandardMaterial({
   map: flutedBronzeTex,
   bumpMap: flutedBumpTex,
-  bumpScale: 0.08,
-  color: 0xd0a978,
-  roughness: 0.34,
-  metalness: 0.82
+  bumpScale: 0.1,
+  color: 0xa47d52,
+  roughness: 0.30,
+  metalness: 0.86
 });
-const bronzeMat = new T.MeshStandardMaterial({ color: 0xb89265, roughness: 0.28, metalness: 0.86 });
-const bronzeTrimMat = new T.MeshStandardMaterial({ color: 0xcca87b, roughness: 0.24, metalness: 0.88 });
-const bronzeDarkMat = new T.MeshStandardMaterial({ color: 0x4b3826, roughness: 0.38, metalness: 0.72 });
+const bronzeMat = new T.MeshStandardMaterial({ color: 0x7c5a37, roughness: 0.28, metalness: 0.88 });
+const bronzeTrimMat = new T.MeshStandardMaterial({ color: 0xb68d5d, roughness: 0.22, metalness: 0.90 });
+const bronzeDarkMat = new T.MeshStandardMaterial({ color: 0x312418, roughness: 0.36, metalness: 0.78 });
 const soffitGlowMat = new T.MeshStandardMaterial({
   color: 0x9b7042,
   roughness: 0.55,
   metalness: 0.15,
   emissive: 0xffa84a,
-  emissiveIntensity: 0.55
+  emissiveIntensity: 0.75
 });
 const glass = new T.MeshStandardMaterial({
-  color: 0x9eb8c2,
-  roughness: 0.08,
-  metalness: 0.35,
+  color: 0x4f6d7d,
+  roughness: 0.06,
+  metalness: 0.55,
   transparent: true,
-  opacity: 0.42,
+  opacity: 0.44,
   depthWrite: false
 });
 const railGlass = new T.MeshStandardMaterial({
-  color: 0xbdd2d6,
-  roughness: 0.08,
-  metalness: 0.25,
+  color: 0x8fb0bd,
+  roughness: 0.06,
+  metalness: 0.35,
   transparent: true,
-  opacity: 0.32,
+  opacity: 0.30,
   depthWrite: false
 });
 const warmCoreMats = [
-  new T.MeshStandardMaterial({ map: makeInteriorWindowTex(0.95), emissive: 0xffb35a, emissiveIntensity: 0.72, roughness: 0.22, metalness: 0.45 }),
-  new T.MeshStandardMaterial({ map: makeInteriorWindowTex(0.55), emissive: 0xffaa50, emissiveIntensity: 0.28, roughness: 0.16, metalness: 0.55 }),
-  new T.MeshStandardMaterial({ map: makeInteriorWindowTex(0.18), emissive: 0x2d353a, emissiveIntensity: 0.06, roughness: 0.12, metalness: 0.65 })
+  new T.MeshStandardMaterial({ map: makeInteriorWindowTex(0.95), emissive: 0xff9e38, emissiveIntensity: 0.88, roughness: 0.20, metalness: 0.35 }),
+  new T.MeshStandardMaterial({ map: makeInteriorWindowTex(0.55), emissive: 0xff983c, emissiveIntensity: 0.24, roughness: 0.14, metalness: 0.62 }),
+  new T.MeshStandardMaterial({ map: makeInteriorWindowTex(0.18), emissive: 0x1b262e, emissiveIntensity: 0.05, roughness: 0.10, metalness: 0.74 })
 ];
 const skyLoungeGlowMat = new T.MeshStandardMaterial({
   color: 0xffe0aa,
@@ -476,27 +470,27 @@ function addSkyAndHorizon() {
   lawn.receiveShadow = true;
   root.add(lawn);
 
-  // Distant atmospheric skyline silhouette (hazy sunset towers)
-  const skylineMat = mat(0x7c746c, 0.9, 0.1, { emissive: 0x3b332e, emissiveIntensity: 0.12 });
+  // Distant atmospheric skyline silhouette (soft hazy towers farther back)
+  const skylineMat = mat(0x6d696a, 0.95, 0.08, { emissive: 0x2c2829, emissiveIntensity: 0.08 });
   const leftCluster = [
-    [-46, 13, 3.2, 2.8, -56], [-41, 18, 3.0, 2.6, -54], [-36, 11, 3.5, 2.8, -58],
-    [-31, 22, 2.6, 2.6, -55], [-26, 14, 3.4, 2.5, -57], [-22, 9, 3.2, 2.6, -52],
-    [-51, 9, 3.8, 2.8, -55], [-17, 12, 2.8, 2.4, -56]
+    [-58, 13, 3.2, 2.8, -82], [-52, 19, 3.0, 2.6, -80], [-45, 11, 3.5, 2.8, -86],
+    [-39, 24, 2.6, 2.6, -82], [-33, 14, 3.4, 2.5, -84], [-27, 9, 3.2, 2.6, -78],
+    [-64, 9, 3.8, 2.8, -80], [-21, 13, 2.8, 2.4, -84]
   ];
   for (const [x, h, w, d, z] of leftCluster) {
     box(root, w, h, d, x, h / 2, z, skylineMat);
   }
   // Slender tapered landmark spire on left horizon (Dubai Hills silhouette nod)
-  const spireX = -31, spireZ = -59;
-  cylinder(root, 0.45, 2.1, 18, spireX, 9, spireZ, skylineMat, 6);
-  cylinder(root, 0.22, 0.72, 16, spireX, 24, spireZ, skylineMat, 6);
-  cylinder(root, 0.04, 0.25, 11, spireX, 36.5, spireZ, skylineMat, 6);
+  const spireX = -38, spireZ = -88;
+  cylinder(root, 0.45, 2.2, 21, spireX, 10.5, spireZ, skylineMat, 6);
+  cylinder(root, 0.22, 0.72, 18, spireX, 28, spireZ, skylineMat, 6);
+  cylinder(root, 0.04, 0.24, 12, spireX, 42, spireZ, skylineMat, 6);
 
   // Right skyline cluster
   const rightCluster = [
-    [16, 10, 3.2, 2.8, -56], [21, 15, 2.8, 2.6, -55], [26, 12, 3.4, 2.8, -54],
-    [32, 19, 3.0, 2.8, -57], [37, 14, 3.2, 2.6, -55], [43, 16, 3.5, 2.8, -56],
-    [49, 11, 3.6, 2.8, -54]
+    [22, 11, 3.2, 2.8, -82], [28, 16, 2.8, 2.6, -80], [34, 12, 3.4, 2.8, -78],
+    [40, 20, 3.0, 2.8, -84], [47, 15, 3.2, 2.6, -81], [54, 17, 3.5, 2.8, -82],
+    [61, 11, 3.6, 2.8, -78]
   ];
   for (const [x, h, w, d, z] of rightCluster) {
     box(root, w, h, d, x, h / 2, z, skylineMat);
@@ -656,12 +650,13 @@ function buildBayTier(parent, cx, y, h, w, d, r, tag, opts = {}) {
       cylinder(parent, 0.095, 0.095, h, cx + ox, y + h / 2, oz, bronzeTrimMat, 10);
     }
     if (isGarden) {
-      // Sculpted landscaped sky-garden trees & shrubs inside left-bay cutout
-      tree(parent, cx - 1.15, y + 0.12, 1.35, 0.72, 1);
-      tree(parent, cx + 0.85, y + 0.12, 1.55, 0.65, 0);
-      shrub(parent, cx - 0.1, y + 0.12, 2.35, 1.05);
-      shrub(parent, cx + 1.4, y + 0.12, 2.15, 0.9);
-      shrub(parent, cx - 1.5, y + 0.12, 2.15, 0.85);
+      // Sculpted landscaped sky-garden trees & shrubs visibly framing the left-bay cutout
+      tree(parent, cx - 1.35, y + 0.14, 2.05, 0.96, 1);
+      tree(parent, cx + 0.95, y + 0.14, 2.15, 0.88, 0);
+      tree(parent, cx - 0.15, y + 0.14, 1.55, 0.92, 1);
+      shrub(parent, cx - 0.2, y + 0.14, 2.95, 1.25);
+      shrub(parent, cx + 1.5, y + 0.14, 2.65, 1.1);
+      shrub(parent, cx - 1.65, y + 0.14, 2.65, 1.05);
     }
     if (isLounge) {
       // Subtle warm lounge furniture silhouettes inside right-bay sky lounge
@@ -1064,13 +1059,15 @@ function change(next) {
   waterRings = [];
 
   if (mode === 'building') {
-    scene.fog = new T.FogExp2(0xe2c39c, 0.0062);
+    scene.background = new T.Color(0xc2a98d);
+    scene.fog = new T.FogExp2(0xdab891, 0.0042);
     tower();
-    goal.set(0, 12.2, 0);
-    goalDist = canvas.clientWidth < 520 ? 50 : 42;
-    yaw = 0.14;
-    pitch = 0.11;
+    goal.set(0, 11.4, 0);
+    goalDist = canvas.clientWidth < 520 ? 66 : 58;
+    yaw = 0.06;
+    pitch = 0.08;
   } else if (mode === 'floor') {
+    scene.background = new T.Color(0xece6db);
     scene.fog = null;
     floorplan();
     goal.set(0, 0, 0);
@@ -1078,6 +1075,7 @@ function change(next) {
     yaw = 0.12;
     pitch = 1.05;
   } else {
+    scene.background = new T.Color(0xece6db);
     scene.fog = null;
     interior();
     goal.set(0, 0, 0);
@@ -1085,7 +1083,18 @@ function change(next) {
     yaw = 0.62;
     pitch = 0.84;
   }
-  root.scale.setScalar(0.985);
+  root.scale.setScalar(1);
+  if (camera) {
+    target.copy(goal);
+    dist = goalDist;
+    camera.position.set(
+      target.x + Math.sin(yaw) * Math.cos(pitch) * dist,
+      Math.max(1.2, target.y + Math.sin(pitch) * dist),
+      target.z + Math.cos(yaw) * Math.cos(pitch) * dist
+    );
+    camera.lookAt(target);
+    renderer.render(scene, camera);
+  }
 }
 
 drawPanel();
