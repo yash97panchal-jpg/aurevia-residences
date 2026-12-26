@@ -744,18 +744,25 @@ function streetLamp(p, x, y, z) {
 }
 
 function label(p, message, x, y, z, size = 1, style = 'dark') {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 104;
+  const font = '700 40px Arial';
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = font;
+  const tw = Math.ceil(measure.measureText(message).width);
+  const cw = Math.max(180, tw + 56);
+  const ch = 88;
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = style === 'gold' ? 'rgba(24,20,16,0.84)' : 'rgba(20,42,34,0.88)';
-  ctx.strokeStyle = style === 'gold' ? 'rgba(223,185,133,0.85)' : 'rgba(255,255,255,0.28)';
+  ctx.fillStyle = style === 'gold' ? 'rgba(24,20,16,0.88)' : 'rgba(20,42,34,0.90)';
+  ctx.strokeStyle = style === 'gold' ? 'rgba(223,185,133,0.90)' : 'rgba(255,255,255,0.32)';
   ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.roundRect(10, 12, 236, 80, 16); ctx.fill(); ctx.stroke();
-  ctx.font = '700 44px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.beginPath(); ctx.roundRect(6, 8, cw - 12, ch - 16, 16); ctx.fill(); ctx.stroke();
+  ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = style === 'gold' ? '#f3d5a5' : '#ffffff';
-  ctx.fillText(message, 128, 53);
+  ctx.fillText(message, cw / 2, ch / 2 + 1);
   const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace;
   const s = new T.Sprite(new T.SpriteMaterial({ map, depthTest: false, transparent: true }));
-  s.position.set(x, y, z); s.scale.set(size * 2.1, size * 0.85, 1); s.userData.label = message;
+  const aspect = cw / ch;
+  s.position.set(x, y, z); s.scale.set(size * 0.72 * aspect, size * 0.72, 1); s.userData.label = message;
   p.add(s);
   return s;
 }
