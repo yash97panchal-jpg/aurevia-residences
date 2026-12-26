@@ -779,146 +779,201 @@ function addSkyAndHorizon() {
   }
 }
 
+const limestoneMat = new T.MeshStandardMaterial({ color: 0xe6dfd2, normalMap: stoneNormalTex, normalScale: new T.Vector2(0.28, 0.28), roughness: 0.72, metalness: 0.04 });
+const limestoneTrimMat = new T.MeshStandardMaterial({ color: 0xf0ebe1, roughness: 0.65, metalness: 0.03 });
+const charcoalSteelMat = new T.MeshStandardMaterial({ color: 0x262b30, roughness: 0.34, metalness: 0.80 });
+const cedarSoffitMat = new T.MeshStandardMaterial({ map: makeWoodTex('#9e6d42', '#704928'), roughness: 0.50, metalness: 0.06, emissive: 0x7c4618, emissiveIntensity: 0.22 });
+const poolGlowMat = new T.MeshStandardMaterial({ color: 0x2f9eb0, roughness: 0.06, metalness: 0.55, emissive: 0x166b7d, emissiveIntensity: 0.45 });
+
+function buildPoolPodium() {
+  // Wide stepped travertine stone masonry podium
+  box(root, 32.0, 0.42, 11.4, 0, 0.21, -0.3, gfxOpts.stoneTex ? stonePlazaMat : colors.stoneDark);
+  box(root, 27.5, 0.24, 9.6, 0, 0.54, -0.4, gfxOpts.stoneTex ? stonePlazaMat : limestoneMat);
+
+  // Ground-level double-height glass lobby + charcoal steel frame + glowing cedar overhang
+  box(root, 16.4, 3.25, 8.2, 0, 2.25, -0.4, charcoalSteelMat);
+  box(root, 14.2, 2.85, 0.22, 0, 2.15, 3.62, lobbyGlowMat);
+  box(root, 14.4, 2.95, 0.14, 0, 2.15, 3.74, glass);
+  // Crisp vertical charcoal mullions across lobby facade
+  for (let mx = -6.6; mx <= 6.6; mx += 1.65) {
+    box(root, 0.11, 3.05, 0.28, mx, 2.15, 3.80, charcoalSteelMat);
+  }
+  // Dramatic cantilevered cedar-lined entrance canopy
+  box(root, 11.2, 0.30, 3.4, 0, 3.78, 4.95, limestoneTrimMat);
+  box(root, 10.6, 0.08, 2.9, 0, 3.60, 4.88, cedarSoffitMat);
+  box(root, 10.0, 0.06, 0.25, 0, 3.55, 6.20, soffitGlowMat);
+
+  // Left & right podium architectural wing planters & illuminated glass galleries
+  for (const sx of [-11.8, 11.8]) {
+    box(root, 6.2, 2.35, 7.6, sx, 1.82, -0.2, gfxOpts.stoneTex ? stonePlazaMat : limestoneMat);
+    box(root, 4.8, 1.55, 0.14, sx, 1.65, 3.62, retailGlowMat);
+    box(root, 6.6, 0.22, 8.0, sx, 3.08, -0.2, limestoneTrimMat);
+    // Rooftop podium greenery
+    tree(root, sx - 1.4, 3.2, 1.6, 0.85, sx > 0 ? 1 : 0);
+    tree(root, sx + 1.5, 3.2, -0.8, 0.78, sx > 0 ? 0 : 1);
+    shrub(root, sx, 3.2, 2.9, 0.95);
+  }
+
+  // Signature reflective infinity lap pool right across the front court!
+  box(root, 19.6, 0.36, 4.2, 0, 0.22, 10.2, gfxOpts.stoneTex ? stonePlazaMat : 0x3b3833);
+  box(root, 18.6, 0.16, 3.5, 0, 0.34, 10.2, poolGlowMat);
+  // Subtle animated shimmer bars along the lap pool
+  waterRings = [];
+  for (let i = 0; i < 3; i++) {
+    const line = new T.Mesh(
+      new T.PlaneGeometry(16.0 - i * 2.2, 0.14),
+      new T.MeshBasicMaterial({ color: 0xbef5fb, transparent: true, opacity: 0.42, side: T.DoubleSide })
+    );
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(0, 0.44, 9.1 + i * 1.1);
+    line.userData.phase = i * 1.8;
+    root.add(line);
+    waterRings.push(line);
+  }
+  // Floating travertine stepping pads leading from arrival court to the lobby!
+  for (let z = 8.9; z <= 11.6; z += 0.92) {
+    box(root, 1.9, 0.16, 0.58, 0, 0.42, z, limestoneTrimMat);
+  }
+  // Sunken wood deck loungers along both ends of pool
+  for (const lx of [-8.2, -6.6, 6.6, 8.2]) {
+    box(root, 0.72, 0.12, 1.65, lx, 0.42, 7.35, cedarSoffitMat);
+    box(root, 0.68, 0.28, 0.35, lx, 0.54, 6.72, limestoneTrimMat);
+  }
+
+  label(root, 'AUREVIA', 0, 4.22, 6.55, 0.88, 'gold');
+}
+
 function ground() {
   addSkyAndHorizon();
+  // Foreground multi-lane avenue
   box(root, 96, 0.08, 7.2, 0, 0.01, 20.5, colors.asphalt);
   for (let x = -40; x <= 40; x += 4.5) box(root, 2.1, 0.018, 0.14, x, 0.06, 20.5, 0xddd2bd);
   box(root, 96, 0.14, 0.5, 0, 0.06, 16.75, colors.stoneDark);
   box(root, 96, 0.14, 0.5, 0, 0.06, 24.25, colors.stoneDark);
-  roundedSlab(root, 36, 0.16, 16.5, 3.2, 0, 0.08, 7.2, gfxOpts.stoneTex ? stonePlazaMat : 0x4b473e);
-  cylinder(root, 4.9, 5.1, 0.18, 0, 0.09, 11.4, gfxOpts.stoneTex ? stonePlazaMat : 0x625a4e, 32);
-  roundedRingRail(root, 8.6, 0.22, 8.6, 4.2, 0.26, 0, 0.17, 11.4, gfxOpts.stoneTex ? stonePlazaMat : colors.stone);
-  cylinder(root, 3.65, 3.75, 0.28, 0, 0.24, 11.4, 0x403b33, 32);
-  cylinder(root, 3.35, 3.35, 0.12, 0, 0.34, 11.4, waterMat, 32);
-  waterRings = [];
-  for (let i = 0; i < 3; i++) {
-    const ring = new T.Mesh(new T.RingGeometry(0.95 + i * 0.72, 1.04 + i * 0.72, 32), new T.MeshBasicMaterial({ color: 0xb7eef5, transparent: true, opacity: 0.45, side: T.DoubleSide }));
-    ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.42, 11.4); ring.userData.phase = i * 2.1;
-    root.add(ring); waterRings.push(ring);
+
+  // Travertine stone arrival plaza framing the infinity pool
+  box(root, 38, 0.18, 17.5, 0, 0.06, 7.4, gfxOpts.stoneTex ? stonePlazaMat : 0x524c44);
+
+  // Luxury dark sedans on arrival court & avenue
+  luxuryCar(root, -11.6, 0.14, 13.8, Math.PI / 2, 0x191d22);
+  luxuryCar(root, 11.4, 0.14, 13.8, -Math.PI / 2, 0x26292d);
+  luxuryCar(root, -9.5, 0.05, 18.8, Math.PI / 2, 0xcbd0d4);
+  luxuryCar(root, 12.5, 0.05, 22.1, -Math.PI / 2, 0x1c2026);
+
+  // Crisp architectural street lamps
+  for (const [lx, lz] of [[-12.5, 15.8], [-5.2, 15.6], [5.2, 15.6], [12.5, 15.8], [-15.8, 9.6], [15.8, 9.6]]) {
+    streetLamp(root, lx, 0.12, lz);
   }
-  cylinder(root, 1.05, 1.15, 0.45, 0, 0.45, 11.4, 0x3b362e, 20);
-  tree(root, 0, 0.65, 11.4, 1.05, 1);
-  luxuryCar(root, -4.3, 0.16, 13.5, 0.95, 0x191d22);
-  luxuryCar(root, 4.7, 0.16, 10.6, -1.65, 0x26292d);
-  luxuryCar(root, -11.5, 0.05, 18.8, Math.PI / 2, 0xcbd0d4);
-  luxuryCar(root, 10.5, 0.05, 22.1, -Math.PI / 2, 0x1c2026);
-  for (const [lx, lz] of [[-11, 16.0], [-6.2, 15.6], [6.2, 15.6], [11, 16.0], [-14.5, 10.5], [14.5, 10.5]]) streetLamp(root, lx, 0.12, lz);
-  [[-19, 8, 1.35], [-16.5, 12.8, 1.1], [-22, 1, 1.55], [-21, -7, 1.4], [19, 7, 1.3], [16.8, 13.2, 1.08], [22, -2, 1.5], [21, -9, 1.45], [-14, -12, 1.35], [-7, -15, 1.2], [5, -15, 1.3], [13, -12, 1.4]].forEach(([tx, tz, ts], i) => tree(root, tx, 0, tz, ts, i % 2));
-  for (const [px, pz, ps, lean] of [[-17.5, 15.2, 1.25, 0.15], [-21.5, 14.2, 1.4, -0.18], [17.8, 15.4, 1.25, -0.16], [22.2, 13.6, 1.38, 0.14], [-18, -4, 1.35, 0.2], [19, -5, 1.3, -0.2]]) palmTree(root, px, 0, pz, ps, lean);
-  for (let i = -14; i <= 14; i += 2.8) if (Math.abs(i) >= 6.5) shrub(root, i, 0.12, 14.7, 0.95);
+  // Alpha-mapped parkland trees & palms framing the cantilevered tower
+  [[-19.5, 8, 1.35], [-17, 13.2, 1.15], [-22.5, 1, 1.55], [-21, -7, 1.4], [19.5, 7, 1.3], [17, 13.2, 1.1], [22.5, -2, 1.5], [21, -9, 1.45], [-14, -12, 1.35], [-7, -15, 1.2], [5, -15, 1.3], [13, -12, 1.4]].forEach(([tx, tz, ts], i) => tree(root, tx, 0, tz, ts, i % 2));
+  for (const [px, pz, ps, lean] of [[-17.8, 15.2, 1.22, 0.15], [-21.8, 14.2, 1.38, -0.18], [18.0, 15.4, 1.25, -0.16], [22.2, 13.6, 1.36, 0.14]]) {
+    palmTree(root, px, 0, pz, ps, lean);
+  }
+  for (let i = -15; i <= 15; i += 3.0) if (Math.abs(i) >= 10.2) shrub(root, i, 0.12, 14.5, 0.95);
 }
 
-function buildPodium() {
-  roundedSlab(root, 30.8, 0.35, 10.6, 1.1, 0, 0.22, -0.2, gfxOpts.stoneTex ? stonePlazaMat : colors.stoneDark);
-  roundedSlab(root, 10.8, 1.9, 8.8, 0.7, -9.2, 1.3, 0.1, bronzeDarkMat);
-  for (let rx = -13.1; rx <= -5.4; rx += 2.55) {
-    box(root, 2.22, 1.65, 0.10, rx, 1.22, 4.52, retailGlowMat);
-    box(root, 0.08, 1.72, 0.16, rx - 1.12, 1.22, 4.54, bronzeDarkMat);
-  }
-  roundedSlab(root, 11.1, 1.85, 9.1, 0.75, -9.2, 3.15, 0.1, flutedBronzeMat);
-  roundedSlab(root, 11.35, 0.2, 9.35, 0.75, -9.2, 4.12, 0.1, bronzeTrimMat);
-  roundedSlab(root, 10.2, 1.9, 8.8, 0.7, 9.5, 1.3, 0.1, bronzeDarkMat);
-  box(root, 4.4, 2.0, 0.65, 9.6, 1.35, 4.35, mat(0x1f1c18, 0.9));
-  box(root, 4.0, 0.12, 0.6, 9.6, 2.28, 4.35, lobbyGlowMat);
-  box(root, 4.7, 0.18, 0.35, 9.6, 2.38, 4.56, bronzeTrimMat);
-  box(root, 0.22, 2.1, 0.35, 7.25, 1.35, 4.56, bronzeTrimMat);
-  box(root, 0.22, 2.1, 0.35, 11.95, 1.35, 4.56, bronzeTrimMat);
-  roundedSlab(root, 10.5, 1.85, 9.1, 0.75, 9.5, 3.15, 0.1, flutedBronzeMat);
-  roundedSlab(root, 10.75, 0.2, 9.35, 0.75, 9.5, 4.12, 0.1, bronzeTrimMat);
-  roundedSlab(root, 11.8, 3.8, 9.0, 1.0, 0, 2.2, 0.0, bronzeDarkMat);
-  box(root, 7.6, 3.3, 0.18, 0, 2.05, 4.42, lobbyGlowMat);
-  box(root, 7.8, 3.4, 0.14, 0, 2.05, 4.52, glass);
-  for (let mx = -3.6; mx <= 3.6; mx += 1.2) box(root, 0.09, 3.45, 0.24, mx, 2.05, 4.58, bronzeMat);
-  roundedSlab(root, 8.6, 0.24, 2.8, 0.55, 0, 3.65, 5.15, bronzeTrimMat);
-  box(root, 7.8, 0.06, 2.2, 0, 3.51, 5.05, soffitGlowMat);
-  for (const gx of [-13.2, -10.8, -8.3, -6.2, 6.6, 9.0, 11.4, 13.4]) {
-    tree(root, gx, 4.18, 2.8 + ((Math.abs(gx) * 3) % 1.4), 0.72 + (Math.abs(gx) % 3) * 0.1, gx > 0 ? 1 : 0);
-    shrub(root, gx + 0.5, 4.18, 3.9, 0.85);
-  }
-  for (let bx = -13.8; bx <= 13.8; bx += 2.6) {
-    if (Math.abs(bx) < 5.6) continue;
-    const bollard = new T.Mesh(new T.BoxGeometry(0.14, 0.34, 0.14), mat(0xffdfb0, 0.2, 0, { emissive: 0xffaa44, emissiveIntensity: 1.5 }));
-    bollard.position.set(bx, 4.35, 4.15); root.add(bollard);
-  }
-  label(root, 'AUREVIA', 0, 4.25, 6.45, 0.85, 'gold');
-}
+function buildCantileverFloor(parent, cx, y, h, w, d, tag, warmSeed, hasTerraceRight = false, hasTerraceLeft = false) {
+  // Crisp honed limestone structural floor slab
+  box(parent, w, 0.24, d, cx, y, 0, gfxOpts.stoneTex ? limestoneMat : limestoneTrimMat, tag);
+  // Warm cedar-wood glowing soffit lining the underside overhang
+  box(parent, w - 0.18, 0.06, d - 0.18, cx, y - 0.15, 0, cedarSoffitMat, tag);
+  // Recessed interior warm/reflective core
+  const innerMat = warmCoreMats[warmSeed % warmCoreMats.length];
+  box(parent, w - 1.3, h - 0.22, d - 1.35, cx, y + h / 2, -0.08, innerMat, tag);
+  // Outer low-iron architectural glass curtain wall
+  box(parent, w - 1.15, h - 0.22, d - 1.2, cx, y + h / 2, -0.08, glass, tag);
 
-function buildBayTier(parent, cx, y, h, w, d, r, tag, opts = {}) {
-  const { isCutout = false, isGarden = false, isLounge = false, warmSeed = 0 } = opts;
-  roundedSlab(parent, w, 0.20, d, r, cx, y, 0, bronzeMat, tag);
-  roundedSlab(parent, w - 0.12, 0.05, d - 0.12, Math.max(0.2, r - 0.06), cx, y - 0.12, 0, bronzeTrimMat, tag);
-  if (isCutout) {
-    roundedSlab(parent, w - 1.3, h, d - 1.7, Math.max(0.25, r - 0.5), cx, y + h / 2, -0.35, isLounge ? skyLoungeGlowMat : bronzeDarkMat, tag);
-    roundedSlab(parent, w - 0.4, 0.08, d - 0.4, Math.max(0.25, r - 0.2), cx, y + h - 0.06, 0, soffitGlowMat, tag);
-    for (const [ox, oz] of [[-w / 2 + 0.45, d / 2 - 0.45], [w / 2 - 0.45, d / 2 - 0.45], [-w / 2 + 0.45, -d / 2 + 0.45], [w / 2 - 0.45, -d / 2 + 0.45], [0, d / 2 - 0.42]]) {
-      cylinder(parent, 0.095, 0.095, h, cx + ox, y + h / 2, oz, bronzeTrimMat, 10);
-    }
-    if (isGarden) {
-      tree(parent, cx - 1.35, y + 0.14, 2.05, 0.96, 1);
-      tree(parent, cx + 0.95, y + 0.14, 2.15, 0.88, 0);
-      tree(parent, cx - 0.15, y + 0.14, 1.55, 0.92, 1);
-      shrub(parent, cx - 0.2, y + 0.14, 2.95, 1.25);
-      shrub(parent, cx + 1.5, y + 0.14, 2.65, 1.1);
-      shrub(parent, cx - 1.65, y + 0.14, 2.65, 1.05);
-    }
-    if (isLounge) {
-      box(parent, 2.8, 0.34, 0.95, cx - 0.8, y + 0.28, 1.6, mat(0x6c4c30, 0.65));
-      box(parent, 1.3, 0.26, 0.75, cx - 0.8, y + 0.24, 2.6, mat(0xc29e70, 0.4));
-      box(parent, 1.8, 0.34, 0.9, cx + 1.6, y + 0.28, 1.7, mat(0x5d4229, 0.65));
-    }
-    roundedRingRail(parent, w - 0.06, 0.62, d - 0.06, r, 0.05, cx, y + 0.41, 0, railGlass, tag);
-    return;
+  // Dark charcoal steel perimeter fins / mullions for ultra-crisp contemporary rhythm
+  const finCount = Math.max(4, Math.floor((w - 1.2) / 1.9));
+  for (let i = 0; i <= finCount; i++) {
+    const fx = cx - (w - 1.4) / 2 + (i / finCount) * (w - 1.4);
+    box(parent, 0.095, h - 0.12, 0.18, fx, y + h / 2, d / 2 - 0.56, charcoalSteelMat, tag);
+    box(parent, 0.095, h - 0.12, 0.18, fx, y + h / 2, -d / 2 + 0.56, charcoalSteelMat, tag);
   }
-  roundedSlab(parent, w - 0.72, h - 0.18, d - 0.76, Math.max(0.25, r - 0.32), cx, y + h / 2, 0, warmCoreMats[warmSeed % warmCoreMats.length], tag);
-  roundedSlab(parent, w - 0.60, h - 0.18, d - 0.64, Math.max(0.25, r - 0.28), cx, y + h / 2, 0, glass, tag);
-  roundedRingRail(parent, w - 0.05, 0.64, d - 0.05, r, 0.045, cx, y + 0.42, 0, railGlass, tag);
-  roundedRingRail(parent, w - 0.02, 0.045, d - 0.02, r, 0.065, cx, y + 0.76, 0, bronzeTrimMat, tag);
-  const numFins = Math.max(2, Math.floor((w - 1.4) / 1.55));
-  for (let i = 0; i <= numFins; i++) {
-    const fx = cx - (w - 1.6) / 2 + (i / numFins) * (w - 1.6);
-    box(parent, 0.075, h - 0.14, 0.11, fx, y + h / 2, d / 2 - 0.30, bronzeMat, tag);
-    box(parent, 0.075, h - 0.14, 0.11, fx, y + h / 2, -d / 2 + 0.30, bronzeMat, tag);
+  // Bold corner structural charcoal columns
+  for (const ax of [-w / 2 + 0.36, w / 2 - 0.36]) {
+    for (const az of [-d / 2 + 0.36, d / 2 - 0.36]) {
+      box(parent, 0.24, h, 0.24, cx + ax, y + h / 2, az, charcoalSteelMat, tag);
+    }
+  }
+
+  // Frameless glass terrace balustrades + dark slim cap rail
+  box(parent, w - 0.08, 0.62, 0.055, cx, y + 0.43, d / 2 - 0.04, railGlass, tag);
+  box(parent, w - 0.04, 0.05, 0.08, cx, y + 0.76, d / 2 - 0.04, charcoalSteelMat, tag);
+
+  // Signature shifted sky-terrace gardens on cantilever step-backs!
+  if (hasTerraceRight) {
+    box(parent, 3.6, 0.22, d - 0.3, cx + w / 2 + 1.8, y + 0.02, 0, cedarSoffitMat, tag);
+    tree(parent, cx + w / 2 + 1.9, y + 0.14, 1.4, 0.88, 1);
+    shrub(parent, cx + w / 2 + 1.6, y + 0.14, 2.8, 1.05);
+    box(parent, 3.6, 0.62, 0.05, cx + w / 2 + 1.8, y + 0.43, d / 2 - 0.15, railGlass, tag);
+  }
+  if (hasTerraceLeft) {
+    box(parent, 3.6, 0.22, d - 0.3, cx - w / 2 - 1.8, y + 0.02, 0, cedarSoffitMat, tag);
+    tree(parent, cx - w / 2 - 1.9, y + 0.14, 1.5, 0.90, 0);
+    shrub(parent, cx - w / 2 - 1.5, y + 0.14, 2.8, 1.05);
+    box(parent, 3.6, 0.62, 0.05, cx - w / 2 - 1.8, y + 0.43, d / 2 - 0.15, railGlass, tag);
   }
 }
 
 function tower() {
   ground();
-  buildPodium();
+  buildPoolPodium();
   floorGroups.clear();
-  const leftX = -3.45, leftW = 5.15, leftD = 7.45, leftR = 1.15;
-  const rightX = 3.25, rightW = 6.35, rightD = 7.85, rightR = 1.25;
-  const baseY = 4.28, floorH = 1.68;
-  const spineH = TOTAL_FLOORS * floorH + 1.35;
-  box(root, 1.55, spineH, 6.2, -0.32, baseY + spineH / 2 - 0.1, -0.15, flutedBronzeMat);
-  for (const sx of [-0.96, 0.32]) box(root, 0.14, spineH + 0.15, 6.65, sx, baseY + spineH / 2 - 0.1, -0.05, bronzeDarkMat);
-  for (let ry = baseY + 1.0; ry < baseY + spineH - 0.5; ry += 2.6) box(root, 0.08, 1.1, 0.08, -0.32, ry, 2.98, soffitGlowMat);
+
+  const baseY = 4.02;
+  const floorH = 1.72;
+
+  // Signature full-height vertical illuminated glass atrium lantern (offset right-center)
+  const atrH = TOTAL_FLOORS * floorH + 0.85;
+  box(root, 2.1, atrH, 7.2, 0.85, baseY + atrH / 2 - 0.1, -0.35, charcoalSteelMat);
+  box(root, 1.65, atrH - 0.2, 0.20, 0.85, baseY + atrH / 2 - 0.1, 3.25, skyLoungeGlowMat);
+  box(root, 1.8, atrH - 0.2, 0.14, 0.85, baseY + atrH / 2 - 0.1, 3.38, glass);
+
+  // 3 Bold Shifting Cantilevered Volumes across 12 interactive floors!
   for (let f = 1; f <= TOTAL_FLOORS; f++) {
-    const y = baseY + (f - 1) * floorH, tag = { floor: f };
-    const g = new T.Group(); g.userData.floor = f; root.add(g); floorGroups.set(f, g);
-    const leftCutout = (f === 1 || f === 2 || f === 7 || f === 8);
-    if (f !== 2 && f !== 8) {
-      buildBayTier(g, leftX, y, (f === 1 || f === 7) ? floorH * 2 : floorH, leftW, leftD, leftR, tag, { isCutout: leftCutout, isGarden: f === 7, warmSeed: (f * 7 + 1) % 3 });
-    } else {
-      const hit = box(g, leftW, floorH, leftD, leftX, y + floorH / 2, 0, new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), tag);
-      hit.castShadow = false; hit.receiveShadow = false;
-    }
-    const rightCutout = (f === 5 || f === 6);
-    if (f !== 6) {
-      buildBayTier(g, rightX, y, f === 5 ? floorH * 2 : floorH, rightW, rightD, rightR, tag, { isCutout: rightCutout, isLounge: f === 5, warmSeed: (f * 5 + 2) % 3 });
-    } else {
-      const hit = box(g, rightW, floorH, rightD, rightX, y + floorH / 2, 0, new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), tag);
-      hit.castShadow = false; hit.receiveShadow = false;
-    }
-    if (f === 1 || f === 3 || f === 5 || f === 7 || f === 9 || f === 12) {
-      label(g, 'F' + f, rightX + rightW / 2 + 1.25, y + floorH / 2, rightD / 2 - 0.6, 0.56, 'gold');
+    const y = baseY + (f - 1) * floorH;
+    const tag = { floor: f };
+    const g = new T.Group();
+    g.userData.floor = f;
+    root.add(g);
+    floorGroups.set(f, g);
+
+    let cx = 0, w = 15.2, d = 8.4;
+    if (f >= 5 && f <= 8) { cx = -1.65; w = 13.6; d = 8.1; }      // Mid volume cantilevers LEFT
+    else if (f >= 9) { cx = 1.35; w = 11.4; d = 7.8; }             // Upper penthouse stack cantilevers RIGHT
+
+    buildCantileverFloor(
+      g, cx, y, floorH, w, d, tag,
+      (f * 3 + 1) % 3,
+      f === 5, // lush sky terrace on right step-back!
+      f === 9  // lush sky terrace on left step-back!
+    );
+
+    if (f === 1 || f === 4 || f === 5 || f === 8 || f === 9 || f === 12) {
+      label(g, 'F' + f, cx + w / 2 + (f === 5 ? 4.8 : 1.35), y + floorH / 2, d / 2 - 0.5, 0.54, 'gold');
     }
   }
-  const rightTopY = baseY + TOTAL_FLOORS * floorH;
-  buildBayTier(root, leftX, rightTopY, 1.25, leftW, leftD, leftR, null, { warmSeed: 0 });
-  roundedSlab(root, leftW + 0.36, 0.36, leftD + 0.36, leftR + 0.14, leftX, rightTopY + 1.43, 0, bronzeTrimMat);
-  roundedSlab(root, leftW - 0.45, 0.14, leftD - 0.45, leftR - 0.15, leftX, rightTopY + 1.29, 0, soffitGlowMat);
-  roundedSlab(root, rightW + 0.36, 0.36, rightD + 0.36, rightR + 0.14, rightX, rightTopY + 0.18, 0, bronzeTrimMat);
-  roundedSlab(root, rightW - 0.45, 0.14, rightD - 0.45, rightR - 0.15, rightX, rightTopY + 0.04, 0, soffitGlowMat);
+
+  // Rooftop Sky-Deck, Infinity Plunge Pool & Glowing Cedar Pergola crowning Floor 12!
+  const roofY = baseY + TOTAL_FLOORS * floorH;
+  const rcx = 1.35, rw = 11.8, rd = 8.0;
+  box(root, rw, 0.34, rd, rcx, roofY + 0.08, 0, limestoneTrimMat);
+  box(root, rw - 0.2, 0.65, 0.06, rcx, roofY + 0.56, rd / 2 - 0.08, railGlass);
+  // Rooftop plunge pool
+  box(root, 4.6, 0.26, 2.4, rcx - 2.6, roofY + 0.32, 1.8, charcoalSteelMat);
+  box(root, 4.2, 0.14, 2.0, rcx - 2.6, roofY + 0.42, 1.8, poolGlowMat);
+  // Architectural steel & cedar-slat illuminated pergola
+  for (const px of [rcx + 0.6, rcx + 4.4]) {
+    for (const pz of [-2.4, 2.2]) {
+      box(root, 0.20, 2.05, 0.20, px, roofY + 1.25, pz, charcoalSteelMat);
+    }
+  }
+  box(root, 4.4, 0.16, 5.2, rcx + 2.5, roofY + 2.28, -0.1, cedarSoffitMat);
+  box(root, 4.0, 0.06, 4.6, rcx + 2.5, roofY + 2.18, -0.1, soffitGlowMat);
+  // Rooftop trees
+  tree(root, rcx - 4.5, roofY + 0.24, -1.6, 0.78, 1);
+  shrub(root, rcx - 3.6, roofY + 0.24, -2.6, 0.92);
 }
 
 // ---------- High-Detail Interior Millwork, Furnishings & Walkthrough ----------
@@ -1217,17 +1272,17 @@ function drawPanel() {
   if (mode === 'building') {
     side.innerHTML =
       '<div class="step">Select a floor</div>' +
-      '<h3>Aurevia Tower</h3>' +
-      '<p>Twin rounded bronze &amp; glass bays with sky garden, sky lounge, and live time-of-day lighting.</p>' +
+      '<h3>Aurevia Cantilever</h3>' +
+      '<p>Three shifting limestone &amp; cedar volumes with sky terraces, vertical atrium lantern, and infinity lap-pool podium.</p>' +
       '<div class="floor-list">' +
       Array.from({ length: TOTAL_FLOORS }, (_, i) => {
         const fn = i + 1;
-        const badge = fn === 5 || fn === 6 ? ' ★' : (fn === 7 || fn === 8 ? ' 🌿' : '');
+        const badge = fn === 5 || fn === 9 ? ' 🌿' : (fn === 12 ? ' ★' : '');
         return `<button data-floor="${fn}">Floor ${fn}${badge}</button>`;
       }).join('') +
       '</div>' +
       '<img class="tour-img" src="assets/tower.jpg" alt="Architectural inspiration">' +
-      '<span class="notice">12 floors · ★ Sky lounge (F5–6) · 🌿 Sky garden (F7–8)</span>';
+      '<span class="notice">12 floors · 🌿 Sky terraces (F5 &amp; F9) · ★ Rooftop pool (F12)</span>';
   }
   if (mode === 'floor') {
     side.innerHTML =
@@ -1445,11 +1500,10 @@ try {
     }
 
     if (mode === 'building' && waterRings.length) {
-      const t = now * 0.0014;
-      for (const ring of waterRings) {
-        const s = 0.65 + ((t + ring.userData.phase) % 2.1) * 0.38;
-        ring.scale.setScalar(s);
-        ring.material.opacity = Math.max(0, 0.42 - (s - 0.65) * 0.48);
+      const t = now * 0.0012;
+      for (const line of waterRings) {
+        line.position.x = Math.sin(t + line.userData.phase) * 0.9;
+        line.material.opacity = 0.22 + (Math.sin(t * 1.4 + line.userData.phase) * 0.5 + 0.5) * 0.28;
       }
     }
 
