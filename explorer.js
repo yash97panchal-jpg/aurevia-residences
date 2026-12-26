@@ -18,10 +18,11 @@ let sunLight, hemiLight, rimLight, lobbyPt, loungePt, indoorPt1, indoorPt2, skyM
 let pickable = [], floorGroups = new Map(), hoveredFloor = 0;
 let yaw = 0.06, pitch = 0.08, dist = 58;
 let target = new T.Vector3(0, 11.4, 0), goal = new T.Vector3(0, 11.4, 0), goalDist = 58;
-let walkPos = new T.Vector3(-3.3, 1.48, 2.75), walkYaw = -0.35, walkPitch = -0.02;
+let walkPos = new T.Vector3(-1.75, 1.52, 0.55), walkYaw = 2.58, walkPitch = -0.05;
 let keysPressed = new Set();
-let drag = false, moved = false, px = 0, py = 0, topView = false;
+let drag = false, moved = false, px = 0, py = 0, topView = false, autoTour = false;
 let waterRings = [], ceilingFans = [];
+const gfxOpts = { alphaTrees: true, stoneTex: true, normalMaps: true, fogScale: 1.0, exposure: 1.18 };
 
 const ray = new T.Raycaster();
 const pointer = new T.Vector2();
@@ -240,6 +241,107 @@ function makeFlutedBumpTex() {
   return tex;
 }
 
+// ---------- 1. Alpha-map foliage card texture (for realistic trees!) ----------
+function makeAlphaLeafTex(darkHex = '#2f4e24', midHex = '#4d7334', lightHex = '#74964c') {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 256;
+  const c = cv.getContext('2d');
+  c.clearRect(0, 0, 256, 256);
+  // Subtle twig skeleton
+  c.strokeStyle = '#4e3926';
+  c.lineWidth = 4;
+  c.beginPath(); c.moveTo(128, 248); c.lineTo(128, 70); c.stroke();
+  for (let i = 0; i < 6; i++) {
+    const y = 200 - i * 24;
+    const dir = i % 2 === 0 ? 1 : -1;
+    c.beginPath(); c.moveTo(128, y); c.lineTo(128 + dir * (48 + (i % 3) * 14), y - 28); c.stroke();
+  }
+  // Organic clustered leaves around crown with open sky gaps
+  const cols = [darkHex, midHex, lightHex];
+  for (let i = 0; i < 155; i++) {
+    const ang = (i * 2.39996);
+    const rad = Math.sqrt(i / 155) * 102;
+    const lx = 128 + Math.cos(ang) * rad + Math.sin(i * 5) * 6;
+    const ly = 118 + Math.sin(ang) * rad * 0.92 + Math.cos(i * 3) * 6;
+    if (ly > 238) continue;
+    c.save();
+    c.translate(lx, ly);
+    c.rotate(ang + (i % 5) * 0.3);
+    c.fillStyle = cols[ly < 95 ? 2 : (i % 3 === 0 ? 0 : 1)];
+    c.beginPath();
+    c.ellipse(0, 0, 12 + (i % 7), 6.5 + (i % 4), 0, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+  const tex = new T.CanvasTexture(cv);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
+// ---------- 2. Stone masonry / travertine texture mapping ----------
+function makeStoneMasonryTex() {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 512;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#5a5248';
+  c.fillRect(0, 0, 512, 512);
+  const rows = 8, cols = 4;
+  const rh = 512 / rows, cw = 512 / cols;
+  for (let r = 0; r < rows; r++) {
+    const offset = (r % 2) * (cw / 2);
+    for (let k = -1; k <= cols; k++) {
+      const shade = 74 + ((r * 17 + k * 29) & 31);
+      c.fillStyle = `rgb(${shade + 12},${shade + 5},${shade - 6})`;
+      c.fillRect(k * cw + offset + 3, r * rh + 3, cw - 6, rh - 6);
+      // subtle speckles
+      for (let s = 0; s < 14; s++) {
+        c.fillStyle = s % 2 ? 'rgba(255,245,225,0.08)' : 'rgba(25,20,16,0.12)';
+        c.fillRect(k * cw + offset + 6 + ((s * 31) % (cw - 14)), r * rh + 6 + ((s * 19) % (rh - 14)), 4, 3);
+      }
+    }
+  }
+  const tex = new T.CanvasTexture(cv);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.repeat.set(3, 1.5);
+  return tex;
+}
+
+// ---------- 3. Tangent-space Normal Map generators (fabric & masonry) ----------
+function makeNormalFromNoise(size = 128, freq = 6, amp = 2.4, weave = false) {
+  const h = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (weave) {
+        h[y * size + x] = (Math.sin(x * 0.72) * 0.5 + Math.sin(y * 0.72) * 0.5 + ((x + y) % 4 < 2 ? 0.35 : -0.35)) * 0.5;
+      } else {
+        h[y * size + x] = (Math.sin(x * freq * 0.1) * Math.cos(y * freq * 0.1) + Math.sin((x * 13 + y * 29) * 0.37) * 0.45) * 0.5;
+      }
+    }
+  }
+  const cv = document.createElement('canvas');
+  cv.width = size; cv.height = size;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = (h[y * size + ((x + 1) % size)] - h[y * size + ((x - 1 + size) % size)]) * amp;
+      const dy = (h[((y + 1) % size) * size + x] - h[((y - 1 + size) % size) * size + x]) * amp;
+      const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+      const idx = (y * size + x) * 4;
+      img.data[idx] = Math.round((-dx * inv * 0.5 + 0.5) * 255);
+      img.data[idx + 1] = Math.round((-dy * inv * 0.5 + 0.5) * 255);
+      img.data[idx + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+      img.data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new T.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.repeat.set(4, 4);
+  return tex;
+}
+
 function makeInteriorWindowTex(warmLevel = 1) {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 128;
@@ -359,11 +461,19 @@ function makeSkyTexForTod(t) {
   return tex;
 }
 
-const oak = new T.MeshStandardMaterial({ map: makeWoodTex('#b28d64', '#866341'), roughness: 0.56, metalness: 0.04 });
+const alphaLeafMat1 = new T.MeshStandardMaterial({ map: makeAlphaLeafTex('#2b4821', '#456b2e', '#6f9148'), alphaTest: 0.42, side: T.DoubleSide, roughness: 0.78 });
+const alphaLeafMat2 = new T.MeshStandardMaterial({ map: makeAlphaLeafTex('#264223', '#3e6233', '#5c8442'), alphaTest: 0.42, side: T.DoubleSide, roughness: 0.78 });
+const stoneMasonryTex = makeStoneMasonryTex();
+const stoneNormalTex = makeNormalFromNoise(128, 7, 2.2, false);
+const velvetNormalTex = makeNormalFromNoise(128, 12, 1.8, false);
+const weaveNormalTex = makeNormalFromNoise(128, 8, 2.6, true);
+const stonePlazaMat = new T.MeshStandardMaterial({ map: stoneMasonryTex, normalMap: stoneNormalTex, normalScale: new T.Vector2(0.85, 0.85), roughness: 0.82, metalness: 0.05 });
+
+const oak = new T.MeshStandardMaterial({ map: makeWoodTex('#b28d64', '#866341'), normalMap: stoneNormalTex, normalScale: new T.Vector2(0.22, 0.22), roughness: 0.56, metalness: 0.04 });
 const walnutMat = new T.MeshStandardMaterial({ map: makeWoodTex('#6c452b', '#412817'), roughness: 0.42, metalness: 0.06 });
 const tileFloorMat = new T.MeshStandardMaterial({ map: makeTileTex(), roughness: 0.28, metalness: 0.06 });
 const flutedBronzeMat = new T.MeshStandardMaterial({
-  map: makeFlutedBronzeTex(), bumpMap: makeFlutedBumpTex(), bumpScale: 0.1,
+  map: makeFlutedBronzeTex(), bumpMap: makeFlutedBumpTex(), bumpScale: 0.12,
   color: 0xa47d52, roughness: 0.30, metalness: 0.86
 });
 const bronzeMat = new T.MeshStandardMaterial({ color: 0x7c5a37, roughness: 0.28, metalness: 0.88 });
@@ -474,7 +584,7 @@ function applyTimeOfDay(val, instantRender = false) {
       skyMesh.material.needsUpdate = true;
     }
     scene.background = new T.Color(isNight ? 0x101829 : isGold ? 0xc2a98d : 0xc5d8e8);
-    scene.fog = new T.FogExp2(isNight ? 0x121d30 : isGold ? 0xdab891 : 0xd5e2ec, isNight ? 0.0046 : 0.0038);
+    scene.fog = new T.FogExp2(isNight ? 0x121d30 : isGold ? 0xdab891 : 0xd5e2ec, (isNight ? 0.0048 : 0.0042) * gfxOpts.fogScale);
   } else if (interiorView === 'walk' && mode === 'interior') {
     scene.background = new T.Color(isNight ? 0x121b2c : isGold ? 0xdcc0a0 : 0xc8daea);
   } else {
@@ -552,11 +662,27 @@ function sphere(parent, r, x, y, z, c, sx = 1, sy = 1, sz = 1) {
 
 function tree(p, x, y, z, s = 1, hue = 0) {
   const g = new T.Group(); g.position.set(x, y, z); g.scale.setScalar(s); p.add(g);
-  cylinder(g, 0.06, 0.12, 1.4, 0, 0.7, 0, 0x5c432d, 8);
-  sphere(g, 0.68, 0, 1.65, 0, hue ? 0x3b582c : 0x456633, 1.05, 0.92, 1.02);
-  sphere(g, 0.50, 0.36, 1.92, 0.12, hue ? 0x567a3e : 0x628241, 1.0, 0.85, 0.95);
-  sphere(g, 0.48, -0.34, 1.78, 0.18, 0x2f4924, 0.95, 0.85, 0.95);
-  sphere(g, 0.36, 0.05, 2.18, -0.1, 0x628241, 0.9, 0.75, 0.9);
+  cylinder(g, 0.055, 0.11, 1.45, 0, 0.72, 0, 0x563f2a, 8);
+  if (gfxOpts.alphaTrees) {
+    // Crossed alpha-mapped foliage cards (realistic needles/leaves!)
+    const leafM = hue ? alphaLeafMat2 : alphaLeafMat1;
+    for (let i = 0; i < 4; i++) {
+      const card = new T.Mesh(new T.PlaneGeometry(2.15, 2.25), leafM);
+      card.position.set(0, 1.88, 0);
+      card.rotation.y = (i * Math.PI) / 4 + ((x * 3 + z * 7) % 1.2);
+      card.castShadow = true;
+      g.add(card);
+    }
+    const cap = new T.Mesh(new T.PlaneGeometry(1.75, 1.75), leafM);
+    cap.position.set(0, 2.25, 0);
+    cap.rotation.x = -Math.PI / 2 + 0.15;
+    cap.rotation.z = (x + z) % 3;
+    g.add(cap);
+  } else {
+    // Simple low-poly draft spheres/cones for Draft 3D comparison
+    const cone = new T.Mesh(new T.ConeGeometry(0.75, 2.0, 8), mat(hue ? 0x3b582c : 0x456633, 0.9));
+    cone.position.set(0, 1.9, 0); cone.castShadow = true; g.add(cone);
+  }
 }
 
 function palmTree(p, x, y, z, s = 1, lean = 0.18) {
@@ -659,9 +785,9 @@ function ground() {
   for (let x = -40; x <= 40; x += 4.5) box(root, 2.1, 0.018, 0.14, x, 0.06, 20.5, 0xddd2bd);
   box(root, 96, 0.14, 0.5, 0, 0.06, 16.75, colors.stoneDark);
   box(root, 96, 0.14, 0.5, 0, 0.06, 24.25, colors.stoneDark);
-  roundedSlab(root, 36, 0.16, 16.5, 3.2, 0, 0.08, 7.2, 0x4b473e);
-  cylinder(root, 4.9, 5.1, 0.18, 0, 0.09, 11.4, 0x625a4e, 32);
-  roundedRingRail(root, 8.6, 0.22, 8.6, 4.2, 0.26, 0, 0.17, 11.4, colors.stone);
+  roundedSlab(root, 36, 0.16, 16.5, 3.2, 0, 0.08, 7.2, gfxOpts.stoneTex ? stonePlazaMat : 0x4b473e);
+  cylinder(root, 4.9, 5.1, 0.18, 0, 0.09, 11.4, gfxOpts.stoneTex ? stonePlazaMat : 0x625a4e, 32);
+  roundedRingRail(root, 8.6, 0.22, 8.6, 4.2, 0.26, 0, 0.17, 11.4, gfxOpts.stoneTex ? stonePlazaMat : colors.stone);
   cylinder(root, 3.65, 3.75, 0.28, 0, 0.24, 11.4, 0x403b33, 32);
   cylinder(root, 3.35, 3.35, 0.12, 0, 0.34, 11.4, waterMat, 32);
   waterRings = [];
@@ -683,7 +809,7 @@ function ground() {
 }
 
 function buildPodium() {
-  roundedSlab(root, 30.8, 0.35, 10.6, 1.1, 0, 0.22, -0.2, colors.stoneDark);
+  roundedSlab(root, 30.8, 0.35, 10.6, 1.1, 0, 0.22, -0.2, gfxOpts.stoneTex ? stonePlazaMat : colors.stoneDark);
   roundedSlab(root, 10.8, 1.9, 8.8, 0.7, -9.2, 1.3, 0.1, bronzeDarkMat);
   for (let rx = -13.1; rx <= -5.4; rx += 2.55) {
     box(root, 2.22, 1.65, 0.10, rx, 1.22, 4.52, retailGlowMat);
@@ -856,14 +982,25 @@ function addCeilingFan(p, x, y, z, theme) {
 function buildStyledApartment(p, beds = 2, tag = null, wallH = 1.25, isWalk = false) {
   const theme = STYLE_PRESETS[interiorStyle];
   const wallMat = mat(theme.wall, 0.82, 0);
-  const accentMat = mat(theme.accent, 0.78, 0);
-  const accent2Mat = mat(theme.accent2, 0.8, 0);
+  const accentMat = gfxOpts.normalMaps
+    ? new T.MeshStandardMaterial({ color: theme.accent, roughness: 0.72, normalMap: velvetNormalTex, normalScale: new T.Vector2(0.7, 0.7) })
+    : mat(theme.accent, 0.78, 0);
+  const accent2Mat = gfxOpts.normalMaps
+    ? new T.MeshStandardMaterial({ color: theme.accent2, roughness: 0.74, normalMap: velvetNormalTex, normalScale: new T.Vector2(0.65, 0.65) })
+    : mat(theme.accent2, 0.8, 0);
   const woodM = mat(theme.wood, 0.40, 0.08);
   const cabM = mat(theme.cabinet, 0.42, 0.06);
-  const sofaM = mat(theme.sofa, 0.88, 0);
+  const sofaM = gfxOpts.normalMaps
+    ? new T.MeshStandardMaterial({ color: theme.sofa, roughness: 0.84, normalMap: velvetNormalTex, normalScale: new T.Vector2(0.45, 0.45) })
+    : mat(theme.sofa, 0.88, 0);
   const brassM = mat(theme.brass, 0.22, 0.9);
   const metalM = mat(theme.metal, 0.32, 0.78);
-  const rugMat = new T.MeshStandardMaterial({ map: makeRugTex(theme.rug), roughness: 0.95 });
+  const rugMat = new T.MeshStandardMaterial({
+    map: makeRugTex(theme.rug),
+    normalMap: gfxOpts.normalMaps ? weaveNormalTex : null,
+    normalScale: new T.Vector2(0.9, 0.9),
+    roughness: 0.95
+  });
   const artMat = new T.MeshStandardMaterial({ map: makeWavyArtTex('#' + theme.accent.toString(16).padStart(6, '0')), roughness: 0.55 });
 
   const w = 11, d = 8;
@@ -1222,7 +1359,7 @@ drawPanel();
 
 function canRender() {
   if (document.hidden || !viewerVisible || !renderer || !root) return false;
-  if ((mode === 'building' && waterRings.length) || (mode === 'interior' && ceilingFans.length) || keysPressed.size > 0) return true;
+  if (autoTour || (mode === 'building' && waterRings.length) || (mode === 'interior' && ceilingFans.length) || keysPressed.size > 0) return true;
   const key = [yaw.toFixed(4), pitch.toFixed(4), dist.toFixed(3), goalDist.toFixed(3), target.x.toFixed(3), target.y.toFixed(3), target.z.toFixed(3), walkPos.x.toFixed(3), walkPos.z.toFixed(3), walkYaw.toFixed(4), walkPitch.toFixed(4), canvas.clientWidth, canvas.clientHeight, mode, floor, unit, interiorView, interiorStyle, tod.toFixed(2), hoveredFloor].join('/');
   if (!dirty && key === lastRenderKey) return false;
   lastRenderKey = key; dirty = false;
@@ -1300,6 +1437,7 @@ try {
       walkPos.z = Math.max(-3.6, Math.min(4.9, walkPos.z));
       for (const fan of ceilingFans) fan.rotation.y += 0.06;
     } else {
+      if (autoTour) yaw += 0.0032;
       target.lerp(goal, 0.09);
       dist += (goalDist - dist) * 0.09;
       if (target.distanceTo(goal) < 0.005) target.copy(goal);
@@ -1328,6 +1466,98 @@ try {
 if (todSlider) {
   todSlider.addEventListener('input', e => applyTimeOfDay(Number(e.target.value) / 100, true));
 }
+
+// ---------- Interactive 3D Realism & Render Controller ----------
+const gfxOpen = document.querySelector('#gfx-open');
+const gfxClose = document.querySelector('#gfx-close');
+const gfxPanel = document.querySelector('#gfx-panel');
+const optAlpha = document.querySelector('#opt-alpha');
+const optTex = document.querySelector('#opt-tex');
+const optNormal = document.querySelector('#opt-normal');
+const optFog = document.querySelector('#opt-fog');
+const fogVal = document.querySelector('#fog-val');
+const optExp = document.querySelector('#opt-exp');
+const expVal = document.querySelector('#exp-val');
+const presetDraft = document.querySelector('#preset-draft');
+const presetReal = document.querySelector('#preset-real');
+const autoTourBtn = document.querySelector('#autotour');
+
+if (gfxOpen && gfxPanel) {
+  gfxOpen.onclick = () => {
+    const isHidden = gfxPanel.classList.toggle('hidden');
+    gfxOpen.setAttribute('aria-expanded', String(!isHidden));
+  };
+}
+if (gfxClose && gfxPanel) {
+  gfxClose.onclick = () => { gfxPanel.classList.add('hidden'); gfxOpen?.setAttribute('aria-expanded', 'false'); };
+}
+function rebuildWithGfx() {
+  if (renderer) renderer.toneMappingExposure = gfxOpts.exposure;
+  change(mode);
+}
+if (optAlpha) optAlpha.onchange = e => { gfxOpts.alphaTrees = e.target.checked; rebuildWithGfx(); };
+if (optTex) optTex.onchange = e => { gfxOpts.stoneTex = e.target.checked; rebuildWithGfx(); };
+if (optNormal) optNormal.onchange = e => { gfxOpts.normalMaps = e.target.checked; rebuildWithGfx(); };
+if (optFog) optFog.oninput = e => {
+  gfxOpts.fogScale = Number(e.target.value) / 100;
+  if (fogVal) fogVal.textContent = e.target.value + '%';
+  applyTimeOfDay(tod, true);
+};
+if (optExp) optExp.oninput = e => {
+  gfxOpts.exposure = Number(e.target.value) / 100;
+  if (expVal) expVal.textContent = gfxOpts.exposure.toFixed(2);
+  if (renderer) { renderer.toneMappingExposure = gfxOpts.exposure; renderer.render(scene, camera); }
+};
+if (presetDraft && presetReal) {
+  presetDraft.onclick = () => {
+    gfxOpts.alphaTrees = false; gfxOpts.stoneTex = false; gfxOpts.normalMaps = false; gfxOpts.fogScale = 0;
+    if (optAlpha) optAlpha.checked = false; if (optTex) optTex.checked = false; if (optNormal) optNormal.checked = false;
+    if (optFog) optFog.value = '0'; if (fogVal) fogVal.textContent = '0%';
+    presetDraft.classList.add('active'); presetReal.classList.remove('active');
+    rebuildWithGfx();
+  };
+  presetReal.onclick = () => {
+    gfxOpts.alphaTrees = true; gfxOpts.stoneTex = true; gfxOpts.normalMaps = true; gfxOpts.fogScale = 1;
+    if (optAlpha) optAlpha.checked = true; if (optTex) optTex.checked = true; if (optNormal) optNormal.checked = true;
+    if (optFog) optFog.value = '100'; if (fogVal) fogVal.textContent = '100%';
+    presetReal.classList.add('active'); presetDraft.classList.remove('active');
+    rebuildWithGfx();
+  };
+}
+if (autoTourBtn) {
+  autoTourBtn.onclick = () => {
+    autoTour = !autoTour;
+    autoTourBtn.classList.toggle('active', autoTour);
+    autoTourBtn.textContent = autoTour ? '⏸' : '▶';
+    dirty = true;
+  };
+}
+// On-screen directional controller (D-pad)
+document.querySelectorAll('.dpad [data-dir]').forEach(btn => {
+  btn.onclick = () => {
+    const dir = btn.dataset.dir;
+    dirty = true;
+    if (dir === 'center') { change(mode); return; }
+    if (mode === 'interior' && interiorView === 'walk') {
+      const spd = 0.55;
+      const fx = Math.sin(walkYaw), fz = -Math.cos(walkYaw);
+      const rx = Math.cos(walkYaw), rz = Math.sin(walkYaw);
+      if (dir === 'up') { walkPos.x += fx * spd; walkPos.z += fz * spd; }
+      if (dir === 'down') { walkPos.x -= fx * spd; walkPos.z -= fz * spd; }
+      if (dir === 'left') walkYaw -= 0.25;
+      if (dir === 'right') walkYaw += 0.25;
+      walkPos.x = Math.max(-5.1, Math.min(5.1, walkPos.x));
+      walkPos.z = Math.max(-3.6, Math.min(4.9, walkPos.z));
+    } else {
+      if (dir === 'left') yaw += 0.22;
+      if (dir === 'right') yaw -= 0.22;
+      if (dir === 'up') pitch = Math.min(1.48, pitch + 0.12);
+      if (dir === 'down') pitch = Math.max(0.04, pitch - 0.12);
+    }
+    syncCameraNow();
+    if (renderer && camera) renderer.render(scene, camera);
+  };
+});
 
 function zoom(mult) { dirty = true; goalDist = Math.max(mode === 'interior' ? 8 : 16, Math.min(82, goalDist * mult)); }
 document.querySelector('#zoomin').onclick = () => zoom(0.85);
