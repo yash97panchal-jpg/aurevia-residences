@@ -1032,25 +1032,28 @@ function tower() {
     }
   }
 
-  // Rooftop Sky-Deck, Infinity Plunge Pool & Glowing Cedar Pergola crowning Floor 12!
+  // Rooftop Sky-Deck, Infinity Plunge Pool & Glowing Cedar Pergola crowning Floor 12 (DIRECTLY CLICKABLE -> Terrace view!)
   const roofY = baseY + TOTAL_FLOORS * floorH;
   const rcx = 1.35, rw = 11.8, rd = 8.0;
-  box(root, rw, 0.34, rd, rcx, roofY + 0.08, 0, limestoneTrimMat);
-  box(root, rw - 0.2, 0.65, 0.06, rcx, roofY + 0.56, rd / 2 - 0.08, railGlass);
+  const terraceTag = { terrace: true };
+  box(root, rw, 0.34, rd, rcx, roofY + 0.08, 0, limestoneTrimMat, terraceTag);
+  box(root, rw - 0.2, 0.65, 0.06, rcx, roofY + 0.56, rd / 2 - 0.08, railGlass, terraceTag);
+  box(root, rw - 0.2, 0.65, 0.06, rcx, roofY + 0.56, -rd / 2 + 0.08, railGlass, terraceTag);
   // Rooftop plunge pool
-  box(root, 4.6, 0.26, 2.4, rcx - 2.6, roofY + 0.32, 1.8, charcoalSteelMat);
-  box(root, 4.2, 0.14, 2.0, rcx - 2.6, roofY + 0.42, 1.8, poolGlowMat);
+  box(root, 4.6, 0.26, 2.4, rcx - 2.6, roofY + 0.32, 1.8, charcoalSteelMat, terraceTag);
+  box(root, 4.2, 0.14, 2.0, rcx - 2.6, roofY + 0.42, 1.8, poolGlowMat, terraceTag);
   // Architectural steel & cedar-slat illuminated pergola
   for (const px of [rcx + 0.6, rcx + 4.4]) {
     for (const pz of [-2.4, 2.2]) {
-      box(root, 0.20, 2.05, 0.20, px, roofY + 1.25, pz, charcoalSteelMat);
+      box(root, 0.20, 2.05, 0.20, px, roofY + 1.25, pz, charcoalSteelMat, terraceTag);
     }
   }
-  box(root, 4.4, 0.16, 5.2, rcx + 2.5, roofY + 2.28, -0.1, cedarSoffitMat);
-  box(root, 4.0, 0.06, 4.6, rcx + 2.5, roofY + 2.18, -0.1, soffitGlowMat);
+  box(root, 4.4, 0.16, 5.2, rcx + 2.5, roofY + 2.28, -0.1, cedarSoffitMat, terraceTag);
+  box(root, 4.0, 0.06, 4.6, rcx + 2.5, roofY + 2.18, -0.1, soffitGlowMat, terraceTag);
   // Rooftop trees
   tree(root, rcx - 4.5, roofY + 0.24, -1.6, 0.78, 1);
   shrub(root, rcx - 3.6, roofY + 0.24, -2.6, 0.92);
+  label(root, 'TERRACE', rcx, roofY + 3.05, 0, 0.72, 'gold');
 }
 
 // ---------- High-Detail Interior Millwork, Furnishings & Walkthrough ----------
@@ -1111,7 +1114,7 @@ function addCeilingFan(p, x, y, z, theme) {
   ceilingFans.push(rotor);
 }
 
-function buildStyledApartment(p, beds = 2, tag = null, wallH = 1.25, isWalk = false) {
+function buildStyledApartment(p, beds = 2, tag = null, wallH = 1.25, isWalk = false, halls = 1) {
   const theme = STYLE_PRESETS[interiorStyle];
   const wallMat = mat(theme.wall, 0.82, 0);
   const accentMat = gfxOpts.normalMaps
@@ -1226,32 +1229,53 @@ function buildStyledApartment(p, beds = 2, tag = null, wallH = 1.25, isWalk = fa
   mirror.rotation.z = Math.PI / 2;
   indoorPlant(p, -1.55, 0, 3.45, 1.05);
 
-  // ---- Bedrooms ----
-  // Master Bedroom (left rear) with wood paneling & terracotta runner
+  // ---- Bedrooms (EXACT count matching 2 BHK vs 3 BHK!) ----
+  // Master Bedroom 1 (left rear) with wood paneling & terracotta runner
   box(p, 1.95, 0.28, 2.15, -3.65, 0.21, -1.75, woodM);
   box(p, 1.90, 0.22, 2.04, -3.65, 0.46, -1.75, 0xf6f3ec);
-  box(p, 1.94, 0.09, 0.62, -3.65, 0.60, -1.12, accentMat); // terracotta bed runner
+  box(p, 1.94, 0.09, 0.62, -3.65, 0.60, -1.12, accentMat);
   box(p, 2.15, 0.95, 0.12, -3.65, 0.58, -2.82, woodM);
   for (const ax of [-0.46, 0.46]) box(p, 0.64, 0.13, 0.44, -3.65 + ax, 0.65, -2.42, 0xffffff);
-  sphere(p, 0.19, -3.65, 0.69, -2.1, accent2Mat, 1.15, 0.95, 0.72); // round cushion
+  sphere(p, 0.19, -3.65, 0.69, -2.1, accent2Mat, 1.15, 0.95, 0.72);
   for (const s of [-1, 1]) {
     box(p, 0.45, 0.48, 0.44, -3.65 + s * 1.26, 0.24, -2.52, woodM);
     cylinder(p, 0.14, 0.09, 0.24, -3.65 + s * 1.26, 0.60, -2.52, mat(0xfff1d4, 0.35, 0, { emissive: 0xffb85c, emissiveIntensity: 0.6 }));
   }
   box(p, 1.85, 0.025, 1.45, -3.65, 0.02, -0.82, rugMat);
 
-  // Second bedroom (right)
+  // Bedroom 2 (right rear)
   box(p, 1.65, 0.28, 2.05, 3.65, 0.21, -0.97, woodM);
   box(p, 1.60, 0.20, 1.95, 3.65, 0.45, -0.97, 0xf6f3ec);
   box(p, 1.62, 0.08, 0.55, 3.65, 0.58, -0.35, accent2Mat);
-  if (beds === 3) {
-    box(p, 1.38, 0.28, 1.92, 0, 0.21, -2.5, woodM);
-    box(p, 1.32, 0.20, 1.82, 0, 0.44, -2.5, 0xf6f3ec);
-    box(p, 1.34, 0.07, 0.48, 0, 0.57, -1.95, accentMat);
+
+  // Center bay: Hall 2 (Family Lounge Hall on F12 Penthouse!) OR Bedroom 3 (3 BHK) OR Study Nook (2 BHK)
+  if (halls >= 2) {
+    // SECOND HALL (Family Lounge Hall!) with sofa, rug, coffee table & TV console
+    box(p, 2.55, 0.025, 2.0, 0.08, 0.015, -2.45, rugMat);
+    box(p, 2.15, 0.28, 0.85, 0.08, 0.25, -3.15, sofaM);
+    box(p, 2.15, 0.58, 0.18, 0.08, 0.50, -3.52, sofaM);
+    for (const [px, m] of [[-0.58, accentMat], [0.08, accent2Mat], [0.74, accentMat]]) {
+      const pil = box(p, 0.38, 0.30, 0.12, px, 0.62, -3.32, m);
+      pil.rotation.x = 0.22;
+    }
+    cylinder(p, 0.44, 0.44, 0.055, 0.08, 0.40, -2.18, woodM, 18);
+    cylinder(p, 0.18, 0.22, 0.36, 0.08, 0.19, -2.18, metalM, 12);
+    // Wall-mounted second lounge TV + console
+    box(p, 1.45, 0.26, 0.32, 0.08, 0.28, -1.32, woodM);
+    box(p, 1.05, 0.58, 0.05, 0.08, 0.88, -1.24, mat(0x14171a, 0.18, 0.65));
+  } else if (beds >= 3) {
+    // EXACT 3rd Bedroom for 3 BHK
+    box(p, 1.42, 0.28, 1.94, 0, 0.21, -2.5, woodM);
+    box(p, 1.36, 0.20, 1.84, 0, 0.44, -2.5, 0xf6f3ec);
+    box(p, 1.38, 0.07, 0.48, 0, 0.57, -1.95, accentMat);
+    box(p, 1.54, 0.72, 0.10, 0, 0.48, -3.45, woodM);
+    for (const ax of [-0.32, 0.32]) box(p, 0.44, 0.11, 0.34, ax, 0.61, -3.14, 0xffffff);
   } else {
-    box(p, 1.25, 0.06, 1.35, 0, 0.04, -2.6, rugMat);
-    box(p, 1.4, 0.72, 0.52, 0, 0.36, -3.55, woodM);
+    // 2 BHK: Clean walk-in wardrobe / study alcove (clearly NOT a 3rd bedroom)
+    box(p, 1.35, 0.03, 1.35, 0, 0.02, -2.6, rugMat);
+    box(p, 1.50, 0.72, 0.48, 0, 0.36, -3.55, woodM);
     box(p, 0.42, 0.44, 0.42, 0, 0.22, -2.75, accentMat);
+    box(p, 0.46, 0.04, 0.30, 0, 0.74, -3.55, mat(0x1f2428, 0.3));
   }
 
   // ---- Luxury Kitchen (warm cabinets, matte-black sink, brass gooseneck faucet!) ----
@@ -1301,99 +1325,226 @@ function buildStyledApartment(p, beds = 2, tag = null, wallH = 1.25, isWalk = fa
 }
 
 function floorplan() {
+  const isPH = floor === TOTAL_FLOORS;
   roundedSlab(root, 26.8, 0.32, 12.6, 1.2, 0, -0.34, 0, bronzeDarkMat);
   box(root, 2.7, 0.24, 9.1, 0, -0.06, 0, 0xcabfae);
   box(root, 2.1, 0.15, 2.7, 0, 0.02, -4.2, bronzeMat);
   label(root, 'LIFT', 0, 0.67, -3, 0.68, 'gold');
   for (const [i, x] of [[0, -7.05], [1, 7.05]]) {
     const g = new T.Group(); g.position.x = x; root.add(g);
-    buildStyledApartment(g, i ? 3 : 2, { unit: i ? 'B' : 'A' }, 0.56, false);
+    const unitBeds = isPH ? 2 : (i ? 3 : 2);
+    const unitHalls = isPH ? 2 : 1;
+    buildStyledApartment(g, unitBeds, { unit: i ? 'B' : 'A' }, 0.56, false, unitHalls);
     const hitmesh = box(g, 11.1, 0.015, 9.3, 0, 0.93, 0.5, new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), { unit: i ? 'B' : 'A' });
     hitmesh.castShadow = false; hitmesh.receiveShadow = false;
-    label(g, i ? 'B · 3 BHK' : 'A · 2 BHK', 0, 2, 0, 1.25, 'gold');
+    const tagText = isPH ? (i ? 'B · 2 HALL PH' : 'A · 2 HALL PH') : (i ? 'B · 3 BHK' : 'A · 2 BHK');
+    label(g, tagText, 0, 2, 0, 1.25, 'gold');
   }
-  label(root, 'FLOOR ' + floor, 0, 0.85, 5.6, 1.05, 'gold');
+  label(root, isPH ? 'FLOOR 12 · PENTHOUSE' : 'FLOOR ' + floor, 0, 0.85, 5.6, 1.05, 'gold');
 }
 
 function interior() {
   ceilingFans = [];
+  const isPH = floor === TOTAL_FLOORS;
+  const unitBeds = isPH ? 2 : (unit === 'B' ? 3 : 2);
+  const unitHalls = isPH ? 2 : 1;
   const isWalk = interiorView === 'walk';
-  buildStyledApartment(root, unit === 'B' ? 3 : 2, null, 1.28, isWalk);
+  buildStyledApartment(root, unitBeds, null, 1.28, isWalk, unitHalls);
   if (!isWalk) {
-    label(root, 'LIVING', -3.3, 1.65, 1.6, 0.56, 'gold');
+    label(root, isPH ? 'HALL 1 · LIVING' : 'LIVING HALL', -3.3, 1.65, 1.6, 0.56, 'gold');
     label(root, 'DINING', 2.9, 1.65, 2.7, 0.56, 'gold');
-    label(root, 'BEDROOM', -3.6, 1.65, -1.7, 0.56, 'gold');
+    label(root, 'BEDROOM 1', -3.6, 1.65, -1.7, 0.56, 'gold');
+    label(root, 'BEDROOM 2', 3.6, 1.65, -1.0, 0.56, 'gold');
+    if (unitHalls >= 2) label(root, 'HALL 2 · LOUNGE', 0.1, 1.75, -2.4, 0.58, 'gold');
+    else if (unitBeds >= 3) label(root, 'BEDROOM 3', 0, 1.65, -2.5, 0.56, 'gold');
+    else label(root, 'STUDY', 0, 1.65, -2.7, 0.50, 'gold');
     label(root, 'KITCHEN', 0.4, 1.8, 0.7, 0.56, 'gold');
     label(root, 'BALCONY', 0.2, 1.1, 4.8, 0.56, 'gold');
   }
 }
 
+// ---------- Dedicated Detailed 3D Rooftop Terrace Sky-Deck View ----------
+function terraceScene() {
+  waterRings = [];
+  const tw = 22, td = 14;
+  // Honed limestone & stone masonry deck slab
+  roundedSlab(root, tw, 0.45, td, 1.1, 0, -0.22, 0, gfxOpts.stoneTex ? stonePlazaMat : limestoneMat);
+  // Warm cedar sun-deck zone along front-left
+  box(root, 10.5, 0.10, 8.2, -5.2, 0.04, 1.8, cedarSoffitMat);
+  // Lift & stair core pavilion on rear-left
+  box(root, 4.2, 3.0, 4.0, -7.8, 1.5, -4.2, charcoalSteelMat);
+  box(root, 3.2, 2.4, 0.14, -7.8, 1.3, -2.18, lobbyGlowMat);
+  box(root, 4.5, 0.22, 4.3, -7.8, 3.08, -4.2, limestoneTrimMat);
+  label(root, 'LIFT CORE', -7.8, 3.65, -4.2, 0.62, 'gold');
+
+  // Infinity plunge pool with glowing water, shimmer lines & steps
+  box(root, 8.6, 0.36, 4.8, -4.6, 0.16, 2.2, charcoalSteelMat);
+  box(root, 8.0, 0.18, 4.2, -4.6, 0.29, 2.2, poolGlowMat);
+  for (let i = 0; i < 3; i++) {
+    const line = new T.Mesh(new T.PlaneGeometry(6.4 - i * 0.9, 0.12), new T.MeshBasicMaterial({ color: 0xbef5fb, transparent: true, opacity: 0.45, side: T.DoubleSide }));
+    line.rotation.x = -Math.PI / 2; line.position.set(-4.6, 0.40, 1.1 + i * 1.1); line.userData.phase = i * 1.9;
+    root.add(line); waterRings.push(line);
+  }
+  label(root, 'INFINITY POOL', -4.6, 1.25, 2.2, 0.62, 'gold');
+
+  // Poolside sun loungers & umbrellas
+  for (const lx of [-7.4, -5.6, -3.8]) {
+    box(root, 0.85, 0.16, 2.0, lx, 0.18, -1.35, limestoneTrimMat);
+    box(root, 0.82, 0.32, 0.42, lx, 0.32, -2.1, mat(0xb85a36, 0.78));
+  }
+  for (const ux of [-6.5, -4.7]) {
+    cylinder(root, 0.04, 0.05, 2.35, ux, 1.18, -1.65, charcoalSteelMat, 8);
+    cylinder(root, 1.35, 0.15, 0.32, ux, 2.35, -1.65, mat(0xf4efe6, 0.85), 12);
+  }
+
+  // Illuminated Cedar-Slat Pergola Lounge on right side
+  const px0 = 5.4, pz0 = -0.4;
+  for (const dx of [-3.6, 3.6]) for (const dz of [-3.4, 3.4]) {
+    box(root, 0.24, 3.1, 0.24, px0 + dx, 1.55, pz0 + dz, charcoalSteelMat);
+  }
+  box(root, 8.2, 0.20, 7.6, px0, 3.18, pz0, limestoneTrimMat);
+  for (let s = -3.0; s <= 3.0; s += 0.65) {
+    box(root, 7.4, 0.10, 0.24, px0, 3.02, pz0 + s, cedarSoffitMat);
+  }
+  box(root, 6.8, 0.06, 6.2, px0, 3.08, pz0, soffitGlowMat);
+  // Outdoor sectional sofa & fire-pit table under pergola
+  box(root, 4.4, 0.42, 1.25, px0, 0.28, pz0 - 1.55, mat(0xf0ece2, 0.85));
+  box(root, 1.25, 0.42, 3.2, px0 + 1.85, 0.28, pz0 - 0.1, mat(0xf0ece2, 0.85));
+  box(root, 1.85, 0.36, 1.15, px0 - 0.35, 0.22, pz0 + 0.25, charcoalSteelMat);
+  box(root, 0.72, 0.08, 0.48, px0 - 0.35, 0.44, pz0 + 0.25, mat(0xffaa44, 0.2, 0, { emissive: 0xff8822, emissiveIntensity: 1.8 }));
+  label(root, 'PERGOLA LOUNGE', px0, 3.85, pz0, 0.66, 'gold');
+
+  // Landscaped Sky Garden planters with alpha-mapped trees & warm bollards
+  for (const [gx, gz, gs] of [[0.2, -4.6, 1.05], [3.6, -5.4, 0.92], [8.8, -4.8, 0.98], [8.8, 4.8, 0.90], [-1.2, 5.4, 0.85], [-9.2, 4.6, 0.95]]) {
+    box(root, 1.75, 0.45, 1.75, gx, 0.22, gz, gfxOpts.stoneTex ? stonePlazaMat : charcoalSteelMat);
+    tree(root, gx, 0.42, gz, gs, gx > 0 ? 1 : 0);
+  }
+  for (let bx = -9; bx <= 9; bx += 3) {
+    const b = new T.Mesh(new T.BoxGeometry(0.16, 0.48, 0.16), mat(0xffe4b8, 0.2, 0, { emissive: 0xffa844, emissiveIntensity: 1.5 }));
+    b.position.set(bx, 0.24, 6.4); root.add(b);
+  }
+  // Wrap-around 360° glass parapet with brushed champagne handrail
+  const rh = 0.92, ry = 0.48, capY = 0.96;
+  box(root, tw - 0.2, rh, 0.06, 0, ry, td / 2 - 0.12, railGlass);
+  box(root, tw - 0.2, rh, 0.06, 0, ry, -td / 2 + 0.12, railGlass);
+  box(root, 0.06, rh, td - 0.2, tw / 2 - 0.12, ry, 0, railGlass);
+  box(root, 0.06, rh, td - 0.2, -tw / 2 + 0.12, ry, 0, railGlass);
+  box(root, tw - 0.1, 0.06, 0.10, 0, capY, td / 2 - 0.12, brushedChampagneMat);
+  box(root, tw - 0.1, 0.06, 0.10, 0, capY, -td / 2 + 0.12, brushedChampagneMat);
+  box(root, 0.10, 0.06, td - 0.1, tw / 2 - 0.12, capY, 0, brushedChampagneMat);
+  box(root, 0.10, 0.06, td - 0.1, -tw / 2 + 0.12, capY, 0, brushedChampagneMat);
+}
+
 // ---------- UI Side Panel ----------
 function drawPanel() {
+  const isPH = floor === TOTAL_FLOORS;
   document.querySelector('#viewer-tip').textContent =
-    mode === 'building' ? 'Click any floor · adjust sunlight below.' :
+    mode === 'building' ? 'Click any floor or Terrace · drag 360°.' :
+    mode === 'terrace' ? 'Rotate 360° around the Rooftop Sky-Deck.' :
     mode === 'floor' ? 'Select a residence to step inside.' :
     interiorView === 'walk' ? 'Drag to look · WASD to walk inside.' :
     'Rotate cutaway or switch to Walk Inside.';
 
   document.querySelector('#view-label').textContent =
-    mode === 'building' ? `Exterior · ${TOTAL_FLOORS} floors + 2-level podium` :
-    mode === 'floor' ? `Floor ${floor} · 2 apartments` :
-    `Apt ${floor}0${unit === 'A' ? 1 : 2} · ${interiorView === 'walk' ? 'Walkthrough' : 'Cutaway'} (${STYLE_PRESETS[interiorStyle].name})`;
+    mode === 'building' ? `Exterior · ${TOTAL_FLOORS} floors + Terrace` :
+    mode === 'terrace' ? 'Rooftop Terrace · Pool, Pergola & Sky Garden' :
+    mode === 'floor' ? (isPH ? 'Floor 12 · 2-Hall Penthouse Residences' : `Floor ${floor} · 2 BHK & 3 BHK`) :
+    `Apt ${floor}0${unit === 'A' ? 1 : 2} · ${isPH ? '2 Halls + 2 BHK PH' : (unit === 'A' ? '2 BHK' : '3 BHK')} (${STYLE_PRESETS[interiorStyle].name})`;
 
   crumb.innerHTML =
-    '<button data-go="building">Aurevia Tower</button>' +
+    '<button data-go="building">Aurevia Cantilever</button>' +
+    (mode === 'terrace' ? ' / Rooftop Terrace' : '') +
     (floor ? ` / <button data-go="floor">Floor ${floor}</button>` : '') +
     (unit ? ` / Apartment ${floor}0${unit === 'A' ? 1 : 2}` : '');
 
   if (mode === 'building') {
     side.innerHTML =
-      '<div class="step">Select a floor</div>' +
+      '<div class="step">Select a floor or terrace</div>' +
       '<h3>Aurevia Cantilever</h3>' +
-      '<p>Three shifting limestone &amp; cedar volumes with sky terraces, vertical atrium lantern, and infinity lap-pool podium.</p>' +
+      '<p>Accurate room layouts: <strong>2 BHK</strong>, <strong>3 BHK</strong>, <strong>Floor 12 Penthouse (2 Halls)</strong>, and clickable <strong>Rooftop Terrace</strong>.</p>' +
       '<div class="floor-list">' +
       Array.from({ length: TOTAL_FLOORS }, (_, i) => {
         const fn = i + 1;
         const badge = fn === 5 || fn === 9 ? ' 🌿' : (fn === 12 ? ' ★' : '');
         return `<button data-floor="${fn}">Floor ${fn}${badge}</button>`;
       }).join('') +
+      '<button data-terrace="1" style="grid-column:1/-1;background:var(--forest);color:#f3d5a5;border-color:var(--forest)">★ Rooftop Terrace (Pool &amp; Pergola)</button>' +
       '</div>' +
       '<img class="tour-img" src="assets/tower.jpg" alt="Architectural inspiration">' +
-      '<span class="notice">12 floors · 🌿 Sky terraces (F5 &amp; F9) · ★ Rooftop pool (F12)</span>';
+      '<span class="notice">F1–11: 2 BHK &amp; 3 BHK · F12: 2-Hall Penthouse · Rooftop Terrace</span>';
+  }
+  if (mode === 'terrace') {
+    side.innerHTML =
+      '<div class="step">Rooftop Sky-Deck</div>' +
+      '<h3>Terrace Level</h3>' +
+      '<div class="facts"><div class="fact">Pool<strong>Infinity Plunge</strong></div><div class="fact">Lounge<strong>Cedar Pergola</strong></div></div>' +
+      '<p>Explore the private rooftop terrace featuring an illuminated infinity plunge pool, fire-pit pergola lounge, sun deck, and sky garden.</p>' +
+      '<div class="room-controls" aria-label="Explore terrace">' +
+      '<button data-tzone="full" class="active">Full Terrace</button>' +
+      '<button data-tzone="pool">Infinity Pool</button>' +
+      '<button data-tzone="pergola">Pergola Lounge</button>' +
+      '<button data-tzone="garden">Sky Garden</button>' +
+      '</div>' +
+      '<a class="btn" href="contact.html?property=grove&unit=terrace">Book a rooftop visit</a>' +
+      '<button class="btn outline" data-go="building">Back to building</button>';
   }
   if (mode === 'floor') {
     side.innerHTML =
       '<div class="step">Select an apartment</div>' +
-      `<h3>Floor ${floor}</h3>` +
+      `<h3>${isPH ? 'Floor 12 · Penthouse' : 'Floor ' + floor}</h3>` +
       '<p>Click a home on the cutaway floor layout or select a configuration.</p>' +
-      `<button class="unitbtn" data-unit="A">Apartment ${floor}01<br>2 BHK · 1,180 sq.ft.<br><span class="status">Walkthrough ready</span></button>` +
-      `<button class="unitbtn" data-unit="B">Apartment ${floor}02<br>3 BHK · 1,860 sq.ft.<br><span class="status">Walkthrough ready</span></button>` +
+      (isPH
+        ? `<button class="unitbtn" data-unit="A">Penthouse 1201<br><strong>2 Halls</strong> + 2 BHK · 2,140 sq.ft.<br><span class="status">Main Hall + Family Lounge</span></button>` +
+          `<button class="unitbtn" data-unit="B">Penthouse 1202<br><strong>2 Halls</strong> + 2 BHK · 2,260 sq.ft.<br><span class="status">Main Hall + Family Lounge</span></button>`
+        : `<button class="unitbtn" data-unit="A">Apartment ${floor}01<br>2 BHK · 1 Hall · 1,180 sq.ft.<br><span class="status">2 Bedrooms + Study</span></button>` +
+          `<button class="unitbtn" data-unit="B">Apartment ${floor}02<br>3 BHK · 1 Hall · 1,860 sq.ft.<br><span class="status">3 Full Bedrooms</span></button>`) +
       '<button class="btn outline" data-go="building">Back to building</button>';
   }
   if (mode === 'interior') {
     const swatches = Object.entries(STYLE_PRESETS).map(([k, v]) =>
       `<button data-style="${k}" class="${interiorStyle === k ? 'active' : ''}"><span class="dot" style="background:${v.dot}"></span>${v.name}</button>`
     ).join('');
+    const bedsLabel = isPH ? '2 + 2 Halls' : (unit === 'A' ? '2 BHK' : '3 BHK');
+    const areaLabel = isPH ? (unit === 'A' ? '2,140' : '2,260') : (unit === 'A' ? '1,180' : '1,860');
+    const extraRoomBtn = isPH
+      ? '<button data-room="hall2">Hall 2 (Lounge)</button>'
+      : (unit === 'B' ? '<button data-room="bed3">Bedroom 3</button>' : '<button data-room="study">Study</button>');
     side.innerHTML =
       '<div class="step">Inside your apartment</div>' +
-      `<h3>Apartment ${floor}0${unit === 'A' ? 1 : 2}</h3>` +
-      `<div class="facts"><div class="fact">Bedrooms<strong>${unit === 'A' ? 2 : 3}</strong></div><div class="fact">Concept area<strong>${unit === 'A' ? '1,180' : '1,860'} sq.ft.</strong></div></div>` +
+      `<h3>${isPH ? 'Penthouse' : 'Apartment'} ${floor}0${unit === 'A' ? 1 : 2}</h3>` +
+      `<div class="facts"><div class="fact">Layout<strong>${bedsLabel}</strong></div><div class="fact">Concept area<strong>${areaLabel} sq.ft.</strong></div></div>` +
       `<div class="mode-toggle"><button data-iview="cutaway" class="${interiorView === 'cutaway' ? 'active' : ''}">Cutaway 3D</button><button data-iview="walk" class="${interiorView === 'walk' ? 'active' : ''}">Walk Inside</button></div>` +
       '<div class="step" style="margin-top:6px">Interior style</div>' +
       `<div class="style-swatches">${swatches}</div>` +
-      '<div class="room-controls" aria-label="Explore rooms"><button data-room="full" class="active">Living</button><button data-room="bedroom">Bedroom</button><button data-room="kitchen">Kitchen</button><button data-room="dining">Dining</button><button data-room="balcony">Balcony</button><button data-room="overview">Overview</button></div>' +
+      `<div class="room-controls" aria-label="Explore rooms"><button data-room="full" class="active">Hall 1</button>${extraRoomBtn}<button data-room="bedroom">Bedroom 1</button><button data-room="kitchen">Kitchen</button><button data-room="dining">Dining</button><button data-room="overview">Overview</button></div>` +
       `<a class="btn" href="contact.html?property=grove&unit=${floor}0${unit === 'A' ? 1 : 2}">Enquire about this unit</a>` +
       '<button class="btn outline" data-go="floor">Back to floor</button>';
   }
 
   document.querySelectorAll('[data-floor]').forEach(b => b.onclick = () => { floor = Number(b.dataset.floor); unit = ''; change('floor'); });
+  document.querySelectorAll('[data-terrace]').forEach(b => b.onclick = () => { floor = 0; unit = ''; change('terrace'); });
   document.querySelectorAll('[data-unit]').forEach(b => b.onclick = () => { unit = b.dataset.unit; interiorView = 'walk'; change('interior'); });
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (b.dataset.go === 'building') { floor = 0; unit = ''; } else unit = ''; change(b.dataset.go); });
   document.querySelectorAll('[data-iview]').forEach(b => b.onclick = () => { interiorView = b.dataset.iview; change('interior'); });
   document.querySelectorAll('[data-style]').forEach(b => b.onclick = () => { interiorStyle = b.dataset.style; change('interior'); });
 
+  const terraceZones = {
+    full: { view: [0, 0.4, 0], dist: 31, yaw: 0.42, pitch: 0.56 },
+    pool: { view: [-4.6, 0.4, 2.2], dist: 14, yaw: 0.35, pitch: 0.45 },
+    pergola: { view: [5.4, 1.2, -0.4], dist: 15, yaw: -0.55, pitch: 0.35 },
+    garden: { view: [1.5, 0.8, -4.6], dist: 16, yaw: 0.2, pitch: 0.42 }
+  };
+  document.querySelectorAll('[data-tzone]').forEach(b => b.onclick = () => {
+    const z = terraceZones[b.dataset.tzone] || terraceZones.full;
+    goal.set(...z.view); goalDist = z.dist; yaw = z.yaw; pitch = z.pitch; dirty = true;
+    document.querySelectorAll('[data-tzone]').forEach(x => x.classList.toggle('active', x === b));
+  });
+
   const walkSpots = {
     full: { pos: [-1.75, 1.52, 0.55], yaw: 2.58, pitch: -0.05 },
+    hall2: { pos: [0.05, 1.52, -1.2], yaw: 0.0, pitch: -0.08 },
+    bed3: { pos: [0.1, 1.52, -1.1], yaw: 0.0, pitch: -0.1 },
+    study: { pos: [0.05, 1.52, -1.3], yaw: 0.0, pitch: -0.1 },
     bedroom: { pos: [-2.1, 1.52, -0.35], yaw: 0.72, pitch: -0.08 },
     kitchen: { pos: [0.35, 1.52, 2.95], yaw: -0.08, pitch: -0.09 },
     dining: { pos: [1.35, 1.52, 1.15], yaw: 2.55, pitch: -0.10 },
@@ -1402,6 +1553,9 @@ function drawPanel() {
   };
   const cutSpots = {
     full: { view: [-3.4, 0.3, 2.1], distance: 10 },
+    hall2: { view: [0.08, 0.4, -2.4], distance: 9 },
+    bed3: { view: [0, 0.4, -2.5], distance: 9 },
+    study: { view: [0, 0.4, -2.7], distance: 9 },
     bedroom: { view: [-3.65, 0.3, -1.7], distance: 10 },
     kitchen: { view: [0.6, 0.4, 0.5], distance: 10 },
     dining: { view: [2.9, 0.3, 2.7], distance: 10 },
@@ -1470,6 +1624,9 @@ function change(next) {
   if (mode === 'building') {
     tower();
     goal.set(0, 11.4, 0); goalDist = canvas.clientWidth < 520 ? 64 : 56; yaw = 0.42; pitch = 0.14;
+  } else if (mode === 'terrace') {
+    scene.fog = null; terraceScene();
+    goal.set(0, 0.4, 0); goalDist = canvas.clientWidth < 520 ? 38 : 31; yaw = 0.42; pitch = 0.56;
   } else if (mode === 'floor') {
     scene.fog = null; floorplan();
     goal.set(0, 0, 0); goalDist = canvas.clientWidth < 520 ? 45 : 35; yaw = 0.12; pitch = 1.05;
@@ -1583,10 +1740,10 @@ try {
       if (Math.abs(dist - goalDist) < 0.005) dist = goalDist;
     }
 
-    if (mode === 'building' && waterRings.length) {
+    if (mode === 'building' && waterRings.length || mode === 'terrace' && waterRings.length) {
       const t = now * 0.0012;
       for (const line of waterRings) {
-        line.position.x = Math.sin(t + line.userData.phase) * 0.9;
+        line.position.x = (mode === 'terrace' ? -4.6 : 0) + Math.sin(t + line.userData.phase) * 0.55;
         line.material.opacity = 0.22 + (Math.sin(t * 1.4 + line.userData.phase) * 0.5 + 0.5) * 0.28;
       }
     }
@@ -1756,6 +1913,7 @@ canvas.addEventListener('pointerup', e => {
   if (hit) {
     const t = hit.object.userData.tag;
     if (t?.floor) { floor = t.floor; change('floor'); }
+    else if (t?.terrace) { floor = 0; unit = ''; change('terrace'); }
     else if (t?.unit) { unit = t.unit; interiorView = 'walk'; change('interior'); }
   }
 });
