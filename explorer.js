@@ -1124,12 +1124,12 @@ function drawPanel() {
   document.querySelectorAll('[data-style]').forEach(b => b.onclick = () => { interiorStyle = b.dataset.style; change('interior'); });
 
   const walkSpots = {
-    full: { pos: [-3.1, 1.48, 2.8], yaw: -0.25, pitch: -0.02 },
-    bedroom: { pos: [-3.4, 1.48, -0.55], yaw: Math.PI - 0.15, pitch: -0.06 },
-    kitchen: { pos: [-0.3, 1.48, 2.3], yaw: 0.1, pitch: -0.08 },
-    dining: { pos: [2.7, 1.48, 0.9], yaw: 0.05, pitch: -0.1 },
-    balcony: { pos: [0, 1.48, 4.75], yaw: 0.0, pitch: -0.05 },
-    overview: { pos: [0, 1.48, 2.8], yaw: 0.0, pitch: -0.1 }
+    full: { pos: [-1.75, 1.52, 0.55], yaw: 2.58, pitch: -0.05 },
+    bedroom: { pos: [-2.1, 1.52, -0.35], yaw: 0.72, pitch: -0.08 },
+    kitchen: { pos: [0.35, 1.52, 2.95], yaw: -0.08, pitch: -0.09 },
+    dining: { pos: [1.35, 1.52, 1.15], yaw: 2.55, pitch: -0.10 },
+    balcony: { pos: [-0.2, 1.52, 4.70], yaw: 3.14, pitch: -0.04 },
+    overview: { pos: [0, 1.52, 2.8], yaw: 3.14, pitch: -0.10 }
   };
   const cutSpots = {
     full: { view: [-3.4, 0.3, 2.1], distance: 10 },
@@ -1207,7 +1207,7 @@ function change(next) {
   } else {
     scene.fog = null; interior();
     if (interiorView === 'walk') {
-      walkPos.set(-3.1, 1.48, 2.8); walkYaw = -0.25; walkPitch = -0.02;
+      walkPos.set(-1.75, 1.52, 0.55); walkYaw = 2.58; walkPitch = -0.05;
     } else {
       goal.set(0, 0, 0); goalDist = canvas.clientWidth < 520 ? 24 : 21; yaw = 0.62; pitch = 0.84;
     }
