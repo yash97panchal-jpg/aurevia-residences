@@ -16,8 +16,8 @@ let tod = Number(todSlider?.value ?? 68) / 100; // 0 morning -> 0.35 midday -> 0
 let renderer, scene, root, camera, envRT = null;
 let sunLight, hemiLight, rimLight, lobbyPt, loungePt, indoorPt1, indoorPt2, skyMesh = null;
 let pickable = [], floorGroups = new Map(), hoveredFloor = 0;
-let yaw = 0.06, pitch = 0.08, dist = 58;
-let target = new T.Vector3(0, 11.4, 0), goal = new T.Vector3(0, 11.4, 0), goalDist = 58;
+let yaw = 0.06, pitch = 0.08, dist = 64;
+let target = new T.Vector3(0, 19.0, 0), goal = new T.Vector3(0, 19.0, 0), goalDist = 64;
 let walkPos = new T.Vector3(-1.75, 1.52, 0.55), walkGoal = new T.Vector3(-1.75, 1.52, 0.55), walkYaw = 2.58, walkPitch = -0.05;
 let walkMarker = null, floorPlaneMesh = null;
 let keysPressed = new Set();
@@ -1005,7 +1005,7 @@ function tower() {
   floorGroups.clear();
 
   const baseY = 4.02;
-  const floorH = 1.72;
+  const floorH = 3.0;
 
   // Signature full-height vertical illuminated glass atrium lantern (visible front & back!)
   const atrH = TOTAL_FLOORS * floorH + 0.85;
