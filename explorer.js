@@ -26,6 +26,37 @@ let yawVel = 0, pitchVel = 0;
 let waterRings = [], ceilingFans = [];
 const gfxOpts = { alphaTrees: true, stoneTex: true, normalMaps: true, fogScale: 1.0, exposure: 1.24 };
 
+// === PBR MATERIAL ENHANCEMENTS ===
+const enhancedGlassMat = new T.MeshPhysicalMaterial({ color: 0xffffff, transmission: 0.85, thickness: 0.2, roughness: 0.02, metalness: 0.0, ior: 1.45, side: T.DoubleSide });
+function makeWindowMaterial(transparency = 0.95) { return new T.MeshPhysicalMaterial({ color: 0xffffff, transmission: transparency, thickness: 0.3, roughness: 0.03, metalness: 0.0, ior: 1.45, side: T.DoubleSide }); }
+const enhancedLimestoneMat = new T.MeshPhysicalMaterial({ color: 0xf5f0e8, normalMap: stoneNormalTex, normalScale: new T.Vector2(0.3, 0.3), roughness: 0.25, metalness: 0.03, clearcoat: 0.4, clearcoatRoughness: 0.15, envMapIntensity: 1.1 });
+const enhancedSteelMat = new T.MeshPhysicalMaterial({ color: 0x252526, roughness: 0.18, metalness: 0.92, clearcoat: 0.9, clearcoatRoughness: 0.08, envMapIntensity: 2.0 });
+const enhancedCedarMat = new T.MeshPhysicalMaterial({ map: makeWoodTex('#a87243', '#6e4524'), roughness: 0.35, metalness: 0.05, normalMap: makeWoodNormalTex(), normalScale: new T.Vector2(0.15, 0.15), clearcoat: 0.3, clearcoatRoughness: 0.2 });
+const enhancedWaterMat = new T.MeshPhysicalMaterial({ color: 0x264853, roughness: 0.03, metalness: 0.85, transmission: 0.95, envMapIntensity: 1.8, side: T.DoubleSide });
+const heightFog = new T.FogExp2(0x1a2332, 0.002);
+function updateRealisticSky() {
+  const isNight = tod > 0.65; const goldHour = tod > 0.35 && tod <= 0.65;
+  const skyColors = { morning: 0x189ab3, midday: 0xcee3f0, goldenHour: 0xf5d6a8, night: 0x0f0f23 };
+  const selectedColor = goldHour ? skyColors.goldenHour : isNight ? skyColors.night : skyColors.midday;
+  if (skyMesh) { skyMesh.material.map = makeSkyTexForTod(tod); skyMesh.material.color.set(selectedColor); }
+  scene.fog.color.set(selectedColor);
+  scene.fog = heightFog;
+}
+function addAmbientLightBeams() {
+  const rayCount = 8;
+  for (let i = 0; i < rayCount; i++) {
+    const geometry = new T.CylinderGeometry(0.1, 0.3, 15, 8, 1, true);
+    geometry.rotateX(-Math.PI / 2);
+    const material = new T.MeshBasicMaterial({ color: 0xfdfdfd, transparent: true, opacity: 0.08, side: T.BackSide });
+    const mesh = new T.Mesh(geometry, material);
+    mesh.position.set(Math.cos(i * Math.PI / 4) * 20, 8, Math.sin(i * Math.PI / 4) * 20);
+    root.add(mesh);
+  }
+}
+updateRealisticSky();
+addAmbientLightBeams();
+// === END PBR ENHANCEMENTS ===
+
 const ray = new T.Raycaster();
 const pointer = new T.Vector2();
 let viewerVisible = true, lastRenderKey = '', dirty = true;
@@ -835,16 +866,16 @@ function buildPoolPodium() {
   box(root, 27.5, 0.24, 9.6, 0, 0.54, -0.4, gfxOpts.stoneTex ? stonePlazaMat : limestoneMat);
 
   // Ground-level double-height glass lobby + charcoal steel frame + glowing cedar overhang
-  box(root, 16.4, 3.25, 8.2, 0, 2.25, -0.4, charcoalSteelMat);
+  box(root, 16.4, 3.25, 8.2, 0, 2.25, -0.4, enhancedSteelMat);
   box(root, 14.2, 2.85, 0.22, 0, 2.15, 3.62, lobbyGlowMat);
   box(root, 14.4, 2.95, 0.14, 0, 2.15, 3.74, glass);
   // Crisp vertical charcoal mullions across lobby facade
   for (let mx = -6.6; mx <= 6.6; mx += 1.65) {
-    box(root, 0.11, 3.05, 0.28, mx, 2.15, 3.80, charcoalSteelMat);
+    box(root, 0.11, 3.05, 0.28, mx, 2.15, 3.80, enhancedSteelMat);
   }
   // Dramatic cantilevered cedar-lined entrance canopy
-  box(root, 11.2, 0.30, 3.4, 0, 3.78, 4.95, limestoneTrimMat);
-  box(root, 10.6, 0.08, 2.9, 0, 3.60, 4.88, cedarSoffitMat);
+  box(root, 11.2, 0.30, 3.4, 0, 3.78, 4.95, enhancedLimestoneMat);
+  box(root, 10.6, 0.08, 2.9, 0, 3.60, 4.88, enhancedCedarMat);
   box(root, 10.0, 0.06, 0.25, 0, 3.55, 6.20, soffitGlowMat);
 
   // Left & right podium architectural wing planters & illuminated glass galleries (finished 360°)
@@ -855,7 +886,7 @@ function buildPoolPodium() {
     box(root, 4.8, 1.55, 0.14, sx, 1.65, -4.02, retailGlowMat);
     // Side window ribbon
     box(root, 0.14, 1.55, 5.4, sx + (sx > 0 ? 3.12 : -3.12), 1.65, -0.2, retailGlowMat);
-    box(root, 6.6, 0.22, 8.0, sx, 3.08, -0.2, limestoneTrimMat);
+    box(root, 6.6, 0.22, 8.0, sx, 3.08, -0.2, enhancedLimestoneMat);
     box(root, 6.68, 0.05, 8.08, sx, 3.20, -0.2, brushedChampagneMat);
     // Rooftop podium greenery
     tree(root, sx - 1.4, 3.2, 1.6, 0.85, sx > 0 ? 1 : 0);
@@ -867,15 +898,15 @@ function buildPoolPodium() {
   box(root, 14.2, 2.85, 0.22, 0, 2.15, -4.42, lobbyGlowMat);
   box(root, 14.4, 2.95, 0.14, 0, 2.15, -4.54, glass);
   for (let mx = -6.6; mx <= 6.6; mx += 1.65) {
-    box(root, 0.11, 3.05, 0.28, mx, 2.15, -4.60, charcoalSteelMat);
+    box(root, 0.11, 3.05, 0.28, mx, 2.15, -4.60, enhancedSteelMat);
   }
   // Rear arrival canopy
-  box(root, 10.6, 0.24, 2.4, 0, 3.74, -5.65, limestoneTrimMat);
-  box(root, 10.0, 0.06, 2.0, 0, 3.58, -5.60, cedarSoffitMat);
+  box(root, 10.6, 0.24, 2.4, 0, 3.74, -5.65, enhancedLimestoneMat);
+  box(root, 10.0, 0.06, 2.0, 0, 3.58, -5.60, enhancedCedarMat);
 
   // Signature reflective infinity lap pool right across the front court!
   box(root, 19.6, 0.36, 4.2, 0, 0.22, 10.2, gfxOpts.stoneTex ? stonePlazaMat : 0x3b3833);
-  box(root, 18.6, 0.16, 3.5, 0, 0.34, 10.2, poolGlowMat);
+  box(root, 18.6, 0.16, 3.5, 0, 0.34, 10.2, enhancedWaterMat);
   // Subtle animated shimmer bars along the lap pool
   waterRings = [];
   for (let i = 0; i < 3; i++) {
@@ -891,12 +922,12 @@ function buildPoolPodium() {
   }
   // Floating travertine stepping pads leading from arrival court to the lobby!
   for (let z = 8.9; z <= 11.6; z += 0.92) {
-    box(root, 1.9, 0.16, 0.58, 0, 0.42, z, limestoneTrimMat);
+    box(root, 1.9, 0.16, 0.58, 0, 0.42, z, enhancedLimestoneMat);
   }
   // Sunken wood deck loungers along both ends of pool
   for (const lx of [-8.2, -6.6, 6.6, 8.2]) {
-    box(root, 0.72, 0.12, 1.65, lx, 0.42, 7.35, cedarSoffitMat);
-    box(root, 0.68, 0.28, 0.35, lx, 0.54, 6.72, limestoneTrimMat);
+    box(root, 0.72, 0.12, 1.65, lx, 0.42, 7.35, enhancedCedarMat);
+    box(root, 0.68, 0.28, 0.35, lx, 0.54, 6.72, enhancedLimestoneMat);
   }
 
   label(root, 'AUREVIA', 0, 4.22, 6.55, 0.88, 'gold');
@@ -1009,7 +1040,7 @@ function tower() {
 
   // Signature full-height vertical illuminated glass atrium lantern (visible front & back!)
   const atrH = TOTAL_FLOORS * floorH + 0.85;
-  box(root, 2.1, atrH, 7.2, 0.85, baseY + atrH / 2 - 0.1, 0, charcoalSteelMat);
+  box(root, 2.1, atrH, 7.2, 0.85, baseY + atrH / 2 - 0.1, 0, enhancedSteelMat);
   box(root, 1.65, atrH - 0.2, 0.20, 0.85, baseY + atrH / 2 - 0.1, 3.60, skyLoungeGlowMat);
   box(root, 1.8, atrH - 0.2, 0.14, 0.85, baseY + atrH / 2 - 0.1, 3.74, glass);
   box(root, 1.65, atrH - 0.2, 0.20, 0.85, baseY + atrH / 2 - 0.1, -3.60, skyLoungeGlowMat);
@@ -1049,7 +1080,7 @@ function tower() {
   box(root, rw - 0.2, 0.65, 0.06, rcx, roofY + 0.56, -rd / 2 + 0.08, railGlass, terraceTag);
   // Rooftop plunge pool
   box(root, 4.6, 0.26, 2.4, rcx - 2.6, roofY + 0.32, 1.8, charcoalSteelMat, terraceTag);
-  box(root, 4.2, 0.14, 2.0, rcx - 2.6, roofY + 0.42, 1.8, poolGlowMat, terraceTag);
+  box(root, 4.2, 0.14, 2.0, rcx - 2.6, roofY + 0.42, 1.8, enhancedWaterMat, terraceTag);
   // Architectural steel & cedar-slat illuminated pergola
   for (const px of [rcx + 0.6, rcx + 4.4]) {
     for (const pz of [-2.4, 2.2]) {
@@ -1400,16 +1431,16 @@ function terraceScene() {
   // Honed limestone & stone masonry deck slab
   roundedSlab(root, tw, 0.45, td, 1.1, 0, -0.22, 0, gfxOpts.stoneTex ? stonePlazaMat : limestoneMat);
   // Warm cedar sun-deck zone along front-left
-  box(root, 10.5, 0.10, 8.2, -5.2, 0.04, 1.8, cedarSoffitMat);
+  box(root, 10.5, 0.10, 8.2, -5.2, 0.04, 1.8, enhancedCedarMat);
   // Lift & stair core pavilion on rear-left
-  box(root, 4.2, 3.0, 4.0, -7.8, 1.5, -4.2, charcoalSteelMat);
+  box(root, 4.2, 3.0, 4.0, -7.8, 1.5, -4.2, enhancedSteelMat);
   box(root, 3.2, 2.4, 0.14, -7.8, 1.3, -2.18, lobbyGlowMat);
-  box(root, 4.5, 0.22, 4.3, -7.8, 3.08, -4.2, limestoneTrimMat);
+  box(root, 4.5, 0.22, 4.3, -7.8, 3.08, -4.2, enhancedLimestoneMat);
   label(root, 'LIFT CORE', -7.8, 3.65, -4.2, 0.62, 'gold');
 
   // Infinity plunge pool with glowing water, shimmer lines & steps
-  box(root, 8.6, 0.36, 4.8, -4.6, 0.16, 2.2, charcoalSteelMat);
-  box(root, 8.0, 0.18, 4.2, -4.6, 0.29, 2.2, poolGlowMat);
+  box(root, 8.6, 0.36, 4.8, -4.6, 0.16, 2.2, enhancedSteelMat);
+  box(root, 8.0, 0.18, 4.2, -4.6, 0.29, 2.2, enhancedWaterMat);
   for (let i = 0; i < 3; i++) {
     const line = new T.Mesh(new T.PlaneGeometry(6.4 - i * 0.9, 0.12), new T.MeshBasicMaterial({ color: 0xbef5fb, transparent: true, opacity: 0.45, side: T.DoubleSide }));
     line.rotation.x = -Math.PI / 2; line.position.set(-4.6, 0.40, 1.1 + i * 1.1); line.userData.phase = i * 1.9;
@@ -1419,7 +1450,7 @@ function terraceScene() {
 
   // Poolside sun loungers & umbrellas
   for (const lx of [-7.4, -5.6, -3.8]) {
-    box(root, 0.85, 0.16, 2.0, lx, 0.18, -1.35, limestoneTrimMat);
+    box(root, 0.85, 0.16, 2.0, lx, 0.18, -1.35, enhancedLimestoneMat);
     box(root, 0.82, 0.32, 0.42, lx, 0.32, -2.1, mat(0xb85a36, 0.78));
   }
   for (const ux of [-6.5, -4.7]) {
@@ -1430,17 +1461,17 @@ function terraceScene() {
   // Illuminated Cedar-Slat Pergola Lounge on right side
   const px0 = 5.4, pz0 = -0.4;
   for (const dx of [-3.6, 3.6]) for (const dz of [-3.4, 3.4]) {
-    box(root, 0.24, 3.1, 0.24, px0 + dx, 1.55, pz0 + dz, charcoalSteelMat);
+    box(root, 0.24, 3.1, 0.24, px0 + dx, 1.55, pz0 + dz, enhancedSteelMat);
   }
-  box(root, 8.2, 0.20, 7.6, px0, 3.18, pz0, limestoneTrimMat);
+  box(root, 8.2, 0.20, 7.6, px0, 3.18, pz0, enhancedLimestoneMat);
   for (let s = -3.0; s <= 3.0; s += 0.65) {
-    box(root, 7.4, 0.10, 0.24, px0, 3.02, pz0 + s, cedarSoffitMat);
+    box(root, 7.4, 0.10, 0.24, px0, 3.02, pz0 + s, enhancedCedarMat);
   }
   box(root, 6.8, 0.06, 6.2, px0, 3.08, pz0, soffitGlowMat);
   // Outdoor sectional sofa & fire-pit table under pergola
   box(root, 4.4, 0.42, 1.25, px0, 0.28, pz0 - 1.55, mat(0xf0ece2, 0.85));
   box(root, 1.25, 0.42, 3.2, px0 + 1.85, 0.28, pz0 - 0.1, mat(0xf0ece2, 0.85));
-  box(root, 1.85, 0.36, 1.15, px0 - 0.35, 0.22, pz0 + 0.25, charcoalSteelMat);
+  box(root, 1.85, 0.36, 1.15, px0 - 0.35, 0.22, pz0 + 0.25, enhancedSteelMat);
   box(root, 0.72, 0.08, 0.48, px0 - 0.35, 0.44, pz0 + 0.25, mat(0xffaa44, 0.2, 0, { emissive: 0xff8822, emissiveIntensity: 1.8 }));
   label(root, 'PERGOLA LOUNGE', px0, 3.85, pz0, 0.66, 'gold');
 
