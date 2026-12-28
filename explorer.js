@@ -26,37 +26,6 @@ let yawVel = 0, pitchVel = 0;
 let waterRings = [], ceilingFans = [];
 const gfxOpts = { alphaTrees: true, stoneTex: true, normalMaps: true, fogScale: 1.0, exposure: 1.24 };
 
-// === PBR MATERIAL ENHANCEMENTS ===
-const enhancedGlassMat = new T.MeshPhysicalMaterial({ color: 0xffffff, transmission: 0.85, thickness: 0.2, roughness: 0.02, metalness: 0.0, ior: 1.45, side: T.DoubleSide });
-function makeWindowMaterial(transparency = 0.95) { return new T.MeshPhysicalMaterial({ color: 0xffffff, transmission: transparency, thickness: 0.3, roughness: 0.03, metalness: 0.0, ior: 1.45, side: T.DoubleSide }); }
-const enhancedLimestoneMat = new T.MeshPhysicalMaterial({ color: 0xf5f0e8, normalMap: stoneNormalTex, normalScale: new T.Vector2(0.3, 0.3), roughness: 0.25, metalness: 0.03, clearcoat: 0.4, clearcoatRoughness: 0.15, envMapIntensity: 1.1 });
-const enhancedSteelMat = new T.MeshPhysicalMaterial({ color: 0x252526, roughness: 0.18, metalness: 0.92, clearcoat: 0.9, clearcoatRoughness: 0.08, envMapIntensity: 2.0 });
-const enhancedCedarMat = new T.MeshPhysicalMaterial({ map: makeWoodTex('#a87243', '#6e4524'), roughness: 0.35, metalness: 0.05, normalMap: makeWoodNormalTex(), normalScale: new T.Vector2(0.15, 0.15), clearcoat: 0.3, clearcoatRoughness: 0.2 });
-const enhancedWaterMat = new T.MeshPhysicalMaterial({ color: 0x264853, roughness: 0.03, metalness: 0.85, transmission: 0.95, envMapIntensity: 1.8, side: T.DoubleSide });
-const heightFog = new T.FogExp2(0x1a2332, 0.002);
-function updateRealisticSky() {
-  const isNight = tod > 0.65; const goldHour = tod > 0.35 && tod <= 0.65;
-  const skyColors = { morning: 0x189ab3, midday: 0xcee3f0, goldenHour: 0xf5d6a8, night: 0x0f0f23 };
-  const selectedColor = goldHour ? skyColors.goldenHour : isNight ? skyColors.night : skyColors.midday;
-  if (skyMesh) { skyMesh.material.map = makeSkyTexForTod(tod); skyMesh.material.color.set(selectedColor); }
-  scene.fog.color.set(selectedColor);
-  scene.fog = heightFog;
-}
-function addAmbientLightBeams() {
-  const rayCount = 8;
-  for (let i = 0; i < rayCount; i++) {
-    const geometry = new T.CylinderGeometry(0.1, 0.3, 15, 8, 1, true);
-    geometry.rotateX(-Math.PI / 2);
-    const material = new T.MeshBasicMaterial({ color: 0xfdfdfd, transparent: true, opacity: 0.08, side: T.BackSide });
-    const mesh = new T.Mesh(geometry, material);
-    mesh.position.set(Math.cos(i * Math.PI / 4) * 20, 8, Math.sin(i * Math.PI / 4) * 20);
-    root.add(mesh);
-  }
-}
-updateRealisticSky();
-addAmbientLightBeams();
-// === END PBR ENHANCEMENTS ===
-
 const ray = new T.Raycaster();
 const pointer = new T.Vector2();
 let viewerVisible = true, lastRenderKey = '', dirty = true;
@@ -502,6 +471,33 @@ const velvetNormalTex = makeNormalFromNoise(128, 12, 1.8, false);
 const weaveNormalTex = makeNormalFromNoise(128, 8, 2.6, true);
 const stonePlazaMat = new T.MeshStandardMaterial({ map: stoneMasonryTex, normalMap: stoneNormalTex, normalScale: new T.Vector2(0.85, 0.85), roughness: 0.82, metalness: 0.05 });
 
+// === PBR MATERIAL ENHANCEMENTS ===
+const enhancedGlassMat = new T.MeshPhysicalMaterial({ color: 0xffffff, transmission: 0.85, thickness: 0.2, roughness: 0.02, metalness: 0.0, ior: 1.45, side: T.DoubleSide });
+function makeWindowMaterial(transparency = 0.95) { return new T.MeshPhysicalMaterial({ color: 0xffffff, transmission: transparency, thickness: 0.3, roughness: 0.03, metalness: 0.0, ior: 1.45, side: T.DoubleSide }); }
+const enhancedLimestoneMat = new T.MeshPhysicalMaterial({ color: 0xf5f0e8, normalMap: stoneNormalTex, normalScale: new T.Vector2(0.3, 0.3), roughness: 0.25, metalness: 0.03, clearcoat: 0.4, clearcoatRoughness: 0.15, envMapIntensity: 1.1 });
+const enhancedSteelMat = new T.MeshPhysicalMaterial({ color: 0x252526, roughness: 0.18, metalness: 0.92, clearcoat: 0.9, clearcoatRoughness: 0.08, envMapIntensity: 2.0 });
+const enhancedCedarMat = new T.MeshPhysicalMaterial({ map: makeWoodTex('#a87243', '#6e4524'), roughness: 0.35, metalness: 0.05, normalMap: stoneNormalTex, normalScale: new T.Vector2(0.15, 0.15), clearcoat: 0.3, clearcoatRoughness: 0.2 });
+const enhancedWaterMat = new T.MeshPhysicalMaterial({ color: 0x264853, roughness: 0.03, metalness: 0.85, transmission: 0.95, envMapIntensity: 1.8, side: T.DoubleSide });
+const heightFog = new T.FogExp2(0x1a2332, 0.002);
+function updateRealisticSky() {
+  const isNight = tod > 0.65; const goldHour = tod > 0.35 && tod <= 0.65;
+  const skyColors = { morning: 0x189ab3, midday: 0xcee3f0, goldenHour: 0xf5d6a8, night: 0x0f0f23 };
+  const selectedColor = goldHour ? skyColors.goldenHour : isNight ? skyColors.night : skyColors.midday;
+  if (skyMesh) { skyMesh.material.map = makeSkyTexForTod(tod); skyMesh.material.color.set(selectedColor); }
+  scene.fog.color.set(selectedColor);
+  scene.fog = heightFog;
+}
+function addAmbientLightBeams() {
+  const rayCount = 8;
+  for (let i = 0; i < rayCount; i++) {
+    const geometry = new T.CylinderGeometry(0.1, 0.3, 15, 8, 1, true);
+    geometry.rotateX(-Math.PI / 2);
+    const material = new T.MeshBasicMaterial({ color: 0xfdfdfd, transparent: true, opacity: 0.08, side: T.BackSide });
+    const mesh = new T.Mesh(geometry, material);
+    mesh.position.set(Math.cos(i * Math.PI / 4) * 20, 8, Math.sin(i * Math.PI / 4) * 20);
+    root.add(mesh);
+  }
+}
 const oak = new T.MeshStandardMaterial({ map: makeWoodTex('#b28d64', '#866341'), normalMap: stoneNormalTex, normalScale: new T.Vector2(0.22, 0.22), roughness: 0.56, metalness: 0.04 });
 const walnutMat = new T.MeshStandardMaterial({ map: makeWoodTex('#6c452b', '#412817'), roughness: 0.42, metalness: 0.06 });
 const tileFloorMat = new T.MeshStandardMaterial({ map: makeTileTex(), roughness: 0.28, metalness: 0.06 });
@@ -835,27 +831,6 @@ const limestoneMat = new T.MeshPhysicalMaterial({
   color: 0xebe4d8, normalMap: stoneNormalTex, normalScale: new T.Vector2(0.24, 0.24),
   roughness: 0.42, metalness: 0.08, clearcoat: 0.38, clearcoatRoughness: 0.22, envMapIntensity: 1.25
 });
-const limestoneTrimMat = new T.MeshPhysicalMaterial({
-  color: 0xf4efe6, roughness: 0.24, metalness: 0.14,
-  clearcoat: 0.65, clearcoatRoughness: 0.14, envMapIntensity: 1.4
-});
-const charcoalSteelMat = new T.MeshPhysicalMaterial({
-  color: 0x20262d, roughness: 0.22, metalness: 0.88,
-  clearcoat: 0.85, clearcoatRoughness: 0.10, envMapIntensity: 1.75
-});
-const brushedChampagneMat = new T.MeshPhysicalMaterial({
-  color: 0xd4b07e, roughness: 0.18, metalness: 0.92,
-  clearcoat: 0.8, clearcoatRoughness: 0.08, envMapIntensity: 1.85
-});
-const cedarSoffitMat = new T.MeshPhysicalMaterial({
-  map: makeWoodTex('#a87243', '#6e4524'), roughness: 0.34, metalness: 0.08,
-  clearcoat: 0.45, clearcoatRoughness: 0.22, emissive: 0x7c4618, emissiveIntensity: 0.24
-});
-const poolGlowMat = new T.MeshPhysicalMaterial({
-  color: 0x25a6ba, roughness: 0.03, metalness: 0.65,
-  clearcoat: 1.0, clearcoatRoughness: 0.02, reflectivity: 1.0,
-  emissive: 0x136e82, emissiveIntensity: 0.42, envMapIntensity: 2.0
-});
 const edgeLedMat = new T.MeshStandardMaterial({
   color: 0xffe4b5, emissive: 0xffb862, emissiveIntensity: 0.95, roughness: 0.2
 });
@@ -935,6 +910,8 @@ function buildPoolPodium() {
 
 function ground() {
   addSkyAndHorizon();
+  updateRealisticSky();
+  addAmbientLightBeams();
   // Foreground multi-lane avenue
   box(root, 96, 0.08, 7.2, 0, 0.01, 20.5, colors.asphalt);
   for (let x = -40; x <= 40; x += 4.5) box(root, 2.1, 0.018, 0.14, x, 0.06, 20.5, 0xddd2bd);
@@ -964,12 +941,12 @@ function ground() {
 
 function buildCantileverFloor(parent, cx, y, h, w, d, tag, warmSeed, hasTerraceRight = false, hasTerraceLeft = false) {
   // Crisp honed limestone structural floor slab + brushed champagne metallic fascia trim
-  box(parent, w, 0.24, d, cx, y, 0, gfxOpts.stoneTex ? limestoneMat : limestoneTrimMat, tag);
+  box(parent, w, 0.24, d, cx, y, 0, gfxOpts.stoneTex ? limestoneMat : enhancedLimestoneMat, tag);
   box(parent, w + 0.06, 0.05, d + 0.06, cx, y + 0.11, 0, brushedChampagneMat, tag);
   // Subtle glowing warm slab-edge LED highlight line for night & golden-hour polish
   box(parent, w - 0.14, 0.035, d - 0.14, cx, y - 0.13, 0, edgeLedMat, tag);
   // Warm cedar-wood glowing soffit lining the underside overhang
-  box(parent, w - 0.20, 0.06, d - 0.20, cx, y - 0.16, 0, cedarSoffitMat, tag);
+  box(parent, w - 0.20, 0.06, d - 0.20, cx, y - 0.16, 0, enhancedCedarMat, tag);
   // Recessed interior warm/reflective core
   const innerMat = warmCoreMats[warmSeed % warmCoreMats.length];
   box(parent, w - 1.3, h - 0.22, d - 1.35, cx, y + h / 2, 0, innerMat, tag);
@@ -980,19 +957,19 @@ function buildCantileverFloor(parent, cx, y, h, w, d, tag, warmSeed, hasTerraceR
   const finCountX = Math.max(4, Math.floor((w - 1.2) / 1.85));
   for (let i = 0; i <= finCountX; i++) {
     const fx = cx - (w - 1.4) / 2 + (i / finCountX) * (w - 1.4);
-    box(parent, 0.095, h - 0.12, 0.18, fx, y + h / 2, d / 2 - 0.56, charcoalSteelMat, tag);
-    box(parent, 0.095, h - 0.12, 0.18, fx, y + h / 2, -d / 2 + 0.56, charcoalSteelMat, tag);
+    box(parent, 0.095, h - 0.12, 0.18, fx, y + h / 2, d / 2 - 0.56, enhancedSteelMat, tag);
+    box(parent, 0.095, h - 0.12, 0.18, fx, y + h / 2, -d / 2 + 0.56, enhancedSteelMat, tag);
   }
   const finCountZ = 3;
   for (let i = 0; i <= finCountZ; i++) {
     const fz = -(d - 1.6) / 2 + (i / finCountZ) * (d - 1.6);
-    box(parent, 0.18, h - 0.12, 0.095, cx - w / 2 + 0.56, y + h / 2, fz, charcoalSteelMat, tag);
-    box(parent, 0.18, h - 0.12, 0.095, cx + w / 2 - 0.56, y + h / 2, fz, charcoalSteelMat, tag);
+    box(parent, 0.18, h - 0.12, 0.095, cx - w / 2 + 0.56, y + h / 2, fz, enhancedSteelMat, tag);
+    box(parent, 0.18, h - 0.12, 0.095, cx + w / 2 - 0.56, y + h / 2, fz, enhancedSteelMat, tag);
   }
   // Bold glossy corner structural charcoal columns
   for (const ax of [-w / 2 + 0.34, w / 2 - 0.34]) {
     for (const az of [-d / 2 + 0.34, d / 2 - 0.34]) {
-      box(parent, 0.24, h, 0.24, cx + ax, y + h / 2, az, charcoalSteelMat, tag);
+      box(parent, 0.24, h, 0.24, cx + ax, y + h / 2, az, enhancedSteelMat, tag);
     }
   }
 
@@ -1011,7 +988,7 @@ function buildCantileverFloor(parent, cx, y, h, w, d, tag, warmSeed, hasTerraceR
 
   // Signature shifted sky-terrace gardens on cantilever step-backs (wrap-around rails!)
   if (hasTerraceRight) {
-    box(parent, 3.6, 0.22, d - 0.3, cx + w / 2 + 1.8, y + 0.02, 0, cedarSoffitMat, tag);
+    box(parent, 3.6, 0.22, d - 0.3, cx + w / 2 + 1.8, y + 0.02, 0, enhancedCedarMat, tag);
     tree(parent, cx + w / 2 + 1.9, y + 0.14, 1.4, 0.88, 1);
     shrub(parent, cx + w / 2 + 1.6, y + 0.14, 2.8, 1.05);
     shrub(parent, cx + w / 2 + 1.6, y + 0.14, -2.2, 0.95);
@@ -1020,7 +997,7 @@ function buildCantileverFloor(parent, cx, y, h, w, d, tag, warmSeed, hasTerraceR
     box(parent, 0.05, rh, d - 0.3, cx + w / 2 + 3.58, ry, 0, railGlass, tag);
   }
   if (hasTerraceLeft) {
-    box(parent, 3.6, 0.22, d - 0.3, cx - w / 2 - 1.8, y + 0.02, 0, cedarSoffitMat, tag);
+    box(parent, 3.6, 0.22, d - 0.3, cx - w / 2 - 1.8, y + 0.02, 0, enhancedCedarMat, tag);
     tree(parent, cx - w / 2 - 1.9, y + 0.14, 1.5, 0.90, 0);
     shrub(parent, cx - w / 2 - 1.5, y + 0.14, 2.8, 1.05);
     shrub(parent, cx - w / 2 - 1.5, y + 0.14, -2.2, 0.95);
@@ -1075,19 +1052,19 @@ function tower() {
   const roofY = baseY + TOTAL_FLOORS * floorH;
   const rcx = 1.35, rw = 11.8, rd = 8.0;
   const terraceTag = { terrace: true };
-  box(root, rw, 0.34, rd, rcx, roofY + 0.08, 0, limestoneTrimMat, terraceTag);
+  box(root, rw, 0.34, rd, rcx, roofY + 0.08, 0, enhancedLimestoneMat, terraceTag);
   box(root, rw - 0.2, 0.65, 0.06, rcx, roofY + 0.56, rd / 2 - 0.08, railGlass, terraceTag);
   box(root, rw - 0.2, 0.65, 0.06, rcx, roofY + 0.56, -rd / 2 + 0.08, railGlass, terraceTag);
   // Rooftop plunge pool
-  box(root, 4.6, 0.26, 2.4, rcx - 2.6, roofY + 0.32, 1.8, charcoalSteelMat, terraceTag);
+  box(root, 4.6, 0.26, 2.4, rcx - 2.6, roofY + 0.32, 1.8, enhancedSteelMat, terraceTag);
   box(root, 4.2, 0.14, 2.0, rcx - 2.6, roofY + 0.42, 1.8, enhancedWaterMat, terraceTag);
   // Architectural steel & cedar-slat illuminated pergola
   for (const px of [rcx + 0.6, rcx + 4.4]) {
     for (const pz of [-2.4, 2.2]) {
-      box(root, 0.20, 2.05, 0.20, px, roofY + 1.25, pz, charcoalSteelMat, terraceTag);
+      box(root, 0.20, 2.05, 0.20, px, roofY + 1.25, pz, enhancedSteelMat, terraceTag);
     }
   }
-  box(root, 4.4, 0.16, 5.2, rcx + 2.5, roofY + 2.28, -0.1, cedarSoffitMat, terraceTag);
+  box(root, 4.4, 0.16, 5.2, rcx + 2.5, roofY + 2.28, -0.1, enhancedCedarMat, terraceTag);
   box(root, 4.0, 0.06, 4.6, rcx + 2.5, roofY + 2.18, -0.1, soffitGlowMat, terraceTag);
   // Rooftop trees
   tree(root, rcx - 4.5, roofY + 0.24, -1.6, 0.78, 1);
@@ -1454,7 +1431,7 @@ function terraceScene() {
     box(root, 0.82, 0.32, 0.42, lx, 0.32, -2.1, mat(0xb85a36, 0.78));
   }
   for (const ux of [-6.5, -4.7]) {
-    cylinder(root, 0.04, 0.05, 2.35, ux, 1.18, -1.65, charcoalSteelMat, 8);
+    cylinder(root, 0.04, 0.05, 2.35, ux, 1.18, -1.65, enhancedSteelMat, 8);
     cylinder(root, 1.35, 0.15, 0.32, ux, 2.35, -1.65, mat(0xf4efe6, 0.85), 12);
   }
 
@@ -1477,7 +1454,7 @@ function terraceScene() {
 
   // Landscaped Sky Garden planters with alpha-mapped trees & warm bollards
   for (const [gx, gz, gs] of [[0.2, -4.6, 1.05], [3.6, -5.4, 0.92], [8.8, -4.8, 0.98], [8.8, 4.8, 0.90], [-1.2, 5.4, 0.85], [-9.2, 4.6, 0.95]]) {
-    box(root, 1.75, 0.45, 1.75, gx, 0.22, gz, gfxOpts.stoneTex ? stonePlazaMat : charcoalSteelMat);
+    box(root, 1.75, 0.45, 1.75, gx, 0.22, gz, gfxOpts.stoneTex ? stonePlazaMat : enhancedSteelMat);
     tree(root, gx, 0.42, gz, gs, gx > 0 ? 1 : 0);
   }
   for (let bx = -9; bx <= 9; bx += 3) {
@@ -1832,129 +1809,8 @@ if (todSlider) {
   todSlider.addEventListener('input', e => applyTimeOfDay(Number(e.target.value) / 100, true));
 }
 
-// ---------- Interactive 3D Realism & Render Controller ----------
-const gfxOpen = document.querySelector('#gfx-open');
-const gfxClose = document.querySelector('#gfx-close');
-const gfxPanel = document.querySelector('#gfx-panel');
-const optAlpha = document.querySelector('#opt-alpha');
-const optTex = document.querySelector('#opt-tex');
-const optNormal = document.querySelector('#opt-normal');
-const optFog = document.querySelector('#opt-fog');
-const fogVal = document.querySelector('#fog-val');
-const optExp = document.querySelector('#opt-exp');
-const expVal = document.querySelector('#exp-val');
-const presetDraft = document.querySelector('#preset-draft');
-const presetReal = document.querySelector('#preset-real');
-const autoTourBtn = document.querySelector('#autotour');
-
-if (gfxOpen && gfxPanel) {
-  gfxOpen.onclick = () => {
-    const isHidden = gfxPanel.classList.toggle('hidden');
-    gfxOpen.setAttribute('aria-expanded', String(!isHidden));
-  };
-}
-if (gfxClose && gfxPanel) {
-  gfxClose.onclick = () => { gfxPanel.classList.add('hidden'); gfxOpen?.setAttribute('aria-expanded', 'false'); };
-}
-function rebuildWithGfx() {
-  if (renderer) renderer.toneMappingExposure = gfxOpts.exposure;
-  change(mode);
-}
-if (optAlpha) optAlpha.onchange = e => { gfxOpts.alphaTrees = e.target.checked; rebuildWithGfx(); };
-if (optTex) optTex.onchange = e => { gfxOpts.stoneTex = e.target.checked; rebuildWithGfx(); };
-if (optNormal) optNormal.onchange = e => { gfxOpts.normalMaps = e.target.checked; rebuildWithGfx(); };
-if (optFog) optFog.oninput = e => {
-  gfxOpts.fogScale = Number(e.target.value) / 100;
-  if (fogVal) fogVal.textContent = e.target.value + '%';
-  applyTimeOfDay(tod, true);
-};
-if (optExp) optExp.oninput = e => {
-  gfxOpts.exposure = Number(e.target.value) / 100;
-  if (expVal) expVal.textContent = gfxOpts.exposure.toFixed(2);
-  if (renderer) { renderer.toneMappingExposure = gfxOpts.exposure; renderer.render(scene, camera); }
-};
-if (presetDraft && presetReal) {
-  presetDraft.onclick = () => {
-    gfxOpts.alphaTrees = false; gfxOpts.stoneTex = false; gfxOpts.normalMaps = false; gfxOpts.fogScale = 0;
-    if (optAlpha) optAlpha.checked = false; if (optTex) optTex.checked = false; if (optNormal) optNormal.checked = false;
-    if (optFog) optFog.value = '0'; if (fogVal) fogVal.textContent = '0%';
-    presetDraft.classList.add('active'); presetReal.classList.remove('active');
-    rebuildWithGfx();
-  };
-  presetReal.onclick = () => {
-    gfxOpts.alphaTrees = true; gfxOpts.stoneTex = true; gfxOpts.normalMaps = true; gfxOpts.fogScale = 1;
-    if (optAlpha) optAlpha.checked = true; if (optTex) optTex.checked = true; if (optNormal) optNormal.checked = true;
-    if (optFog) optFog.value = '100'; if (fogVal) fogVal.textContent = '100%';
-    presetReal.classList.add('active'); presetDraft.classList.remove('active');
-    rebuildWithGfx();
-  };
-}
-if (autoTourBtn) {
-  autoTourBtn.onclick = () => {
-    autoTour = !autoTour;
-    autoTourBtn.classList.toggle('active', autoTour);
-    autoTourBtn.textContent = autoTour ? '⏸' : '▶';
-    dirty = true;
-  };
-}
-// On-screen directional controller (D-pad): TRUE 4-way walk inside flat + turn buttons + hold-to-move!
-function stepDpad(dir, amount = 1) {
-  dirty = true;
-  if (dir === 'center') { change(mode); return; }
-  if (mode === 'interior' && interiorView === 'walk') {
-    const spd = 0.42 * amount;
-    const fx = Math.sin(walkYaw), fz = -Math.cos(walkYaw);
-    const rx = Math.cos(walkYaw), rz = Math.sin(walkYaw);
-    if (dir === 'up') { walkPos.x += fx * spd; walkPos.z += fz * spd; }
-    if (dir === 'down') { walkPos.x -= fx * spd; walkPos.z -= fz * spd; }
-    if (dir === 'left') { walkPos.x -= rx * spd; walkPos.z -= rz * spd; }
-    if (dir === 'right') { walkPos.x += rx * spd; walkPos.z += rz * spd; }
-    if (dir === 'turnL') walkYaw -= 0.18 * amount;
-    if (dir === 'turnR') walkYaw += 0.18 * amount;
-    walkPos.x = Math.max(-5.1, Math.min(5.1, walkPos.x));
-    walkPos.z = Math.max(-3.6, Math.min(4.9, walkPos.z));
-    walkGoal.copy(walkPos);
-  } else {
-    if (dir === 'left' || dir === 'turnL') yaw += 0.18 * amount;
-    if (dir === 'right' || dir === 'turnR') yaw -= 0.18 * amount;
-    if (dir === 'up') pitch = Math.min(1.48, pitch + 0.10 * amount);
-    if (dir === 'down') pitch = Math.max(0.04, pitch - 0.10 * amount);
-  }
-  syncCameraNow();
-  if (renderer && camera) renderer.render(scene, camera);
-}
-
-let holdTimer = null;
-document.querySelectorAll('.dpad [data-dir]').forEach(btn => {
-  const dir = btn.dataset.dir;
-  const stopHold = () => {
-    btn.classList.remove('held');
-    if (holdTimer) { clearInterval(holdTimer); holdTimer = null; }
-  };
-  btn.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    stopHold();
-    btn.classList.add('held');
-    stepDpad(dir, 1);
-    if (dir !== 'center') {
-      holdTimer = setInterval(() => stepDpad(dir, 0.35), 50);
-    }
-  });
-  btn.addEventListener('pointerup', stopHold);
-  btn.addEventListener('pointerleave', stopHold);
-  btn.addEventListener('pointercancel', stopHold);
-  btn.addEventListener('click', e => e.preventDefault());
-});
-
 function zoom(mult) { dirty = true; goalDist = Math.max(mode === 'interior' ? 8 : 16, Math.min(82, goalDist * mult)); }
-document.querySelector('#zoomin').onclick = () => zoom(0.85);
-document.querySelector('#zoomout').onclick = () => zoom(1.17);
 document.querySelector('#resetview').onclick = () => change(mode);
-document.querySelector('#topview').onclick = () => {
-  if (mode === 'interior' && interiorView === 'walk') { interiorView = 'cutaway'; change('interior'); return; }
-  topView = !topView; dirty = true;
-  pitch = topView ? 1.48 : mode === 'building' ? 0.08 : mode === 'floor' ? 1.05 : 0.84;
-};
 
 canvas.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !renderer) return;
@@ -1969,8 +1825,17 @@ canvas.addEventListener('pointermove', e => {
     if (moved) {
       dirty = true;
       if (mode === 'interior' && interiorView === 'walk') {
-        walkYaw += dx * 0.0055;
-        walkPitch = Math.max(-0.55, Math.min(0.55, walkPitch - dy * 0.0045));
+        // Cursor drag = move ahead/back/left/right based on camera direction
+        const spd = 0.10;
+        const fx = Math.sin(walkYaw), fz = -Math.cos(walkYaw);
+        const rx = Math.cos(walkYaw), rz = Math.sin(walkYaw);
+        walkPos.x += fx * dy * spd;   // vertical drag → ahead/back
+        walkPos.z += fz * dy * spd;
+        walkPos.x += rx * dx * spd;   // horizontal drag → strafe left/right
+        walkPos.z += rz * dx * spd;
+        walkPos.x = Math.max(-5.1, Math.min(5.1, walkPos.x));
+        walkPos.z = Math.max(-3.6, Math.min(4.9, walkPos.z));
+        walkGoal.copy(walkPos);
       } else {
         const dyaw = -dx * 0.0072;
         const dpitch = dy * 0.0062;
@@ -2030,10 +1895,20 @@ canvas.addEventListener('pointerup', e => {
 });
 // Google Maps / Street View-style double-click-to-walk inside the flat!
 canvas.addEventListener('dblclick', e => {
-  if (!renderer || mode !== 'interior' || interiorView !== 'walk') return;
+  if (!renderer) return;
   const r = canvas.getBoundingClientRect();
   const ndcX = (e.clientX - r.left) / r.width * 2 - 1;
   const ndcY = -(e.clientY - r.top) / r.height * 2 + 1;
+
+  // Exterior mode: double-click left/right side → turn left/right based on camera direction
+  if (mode !== 'interior') {
+    const turnSpeed = 0.45;
+    if (ndcX < -0.3) { yaw += turnSpeed; dirty = true; syncCameraNow(); if (renderer && camera) renderer.render(scene, camera); return; }
+    if (ndcX > 0.3) { yaw -= turnSpeed; dirty = true; syncCameraNow(); if (renderer && camera) renderer.render(scene, camera); return; }
+    if (mode !== 'interior') return;
+  }
+
+  if (interiorView !== 'walk') return;
   pointer.set(ndcX, ndcY);
   ray.setFromCamera(pointer, camera);
 
